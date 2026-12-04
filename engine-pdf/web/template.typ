@@ -14,6 +14,7 @@
   "magazine-1": (name: (32pt, 30pt), role: (10pt, 11pt), contact: 8.5pt, sec: (10pt, 12.5pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 14pt, entrygap: 12pt, bulletgap: 2.8pt, margin: 16),
   "cards-1": (name: (22pt, 21pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 12pt, entrygap: 8pt, bulletgap: 2.4pt, margin: 15),
   "marker-1": (name: (23pt, 22pt), role: (10pt, 11pt), contact: 8.5pt, sec: (10pt, 12.5pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 13pt, entrygap: 11pt, bulletgap: 2.6pt, margin: 16),
+  "organised-1": (name: (22pt, 21pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10pt, bulletgap: 2.4pt, margin: 16),
   "creative-1": (name: (23pt, 22pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 15),
   "twotone-1": (name: (28pt, 26pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 11pt, bulletgap: 2.6pt, margin: 15),
   "band-1": (name: (23pt, 22pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 15),
@@ -187,7 +188,7 @@
 ]
 ]
 #let band-fill = if tpl == "bandcolour-1" { accent } else if tpl == "creative-1" { rgb("#EDEDED") } else { rgb("#F2F2F2") }
-#let bpad = if tpl == "creative-1" { 8pt } else { 0pt }
+#let bpad = 0pt
 #let bset = if tpl == "creative-1" { 8pt } else { 6pt }
 #let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: 6.5pt * pad, bottom: 5pt * pad), outset: (x: bset), above: 0pt, below: 0pt)[#x]
 #let with-photo-start(x) = if has-photo { grid(columns: (auto, 1fr), column-gutter: 10pt, align: horizon, photo-box(), x) } else { x }
@@ -197,6 +198,8 @@
     #with-photo(masthead)
     #if tt-skip [
       #v(7pt * pad)
+      #text(size: L(P.sec), weight: "bold", fill: white, tracking: if isr { 0pt } else { P.track })[#if isr { data.sections.at(0).title.text } else { smallcaps(data.sections.at(0).title.text) }]
+      #v(0.6 * bl)
       #text(size: body + 1pt, fill: white)[#tt-body]
     ]
   ]
@@ -274,7 +277,24 @@
     }
   }).join()
 }
-#for (si, s) in data.sections.enumerate() [#if not (tt-skip and si == 0) [
+// organised-1: the section name sits in a 34 mm gutter, the content in the main column, a hairline between sections.
+// Each entry is its own grid row, so a page break lands between entries and never inside one.
+#let org-label(t) = block(width: 100%, breakable: false)[#text(size: L(P.sec), weight: "bold", fill: accent, tracking: if isr { 0pt } else { 0.02em })[#t]]
+#let org-section(si, s) = {
+  let tags = s.items.len() > 0 and s.items.all(it => it.lines.len() == 1 and it.lines.at(0).role == "tag")
+  let rule = if si > 0 { block(above: calc.max(P.secgap * gap, floor) + bl, below: 0pt, breakable: false, width: 100%)[#line(length: 100%, stroke: 0.5pt + hair)] } else { none }
+  let topgap = if si > 0 { calc.max(P.secgap * gap, floor) + bl } else { calc.max(P.secgap * gap, floor) + bl }
+  if rule != none { rule }
+  let rowgap = calc.max(P.entrygap * gap, floor) + bl
+  if tags {
+    block(above: topgap, below: 0pt, breakable: false)[#grid(columns: (34mm, 1fr), column-gutter: 10pt, align: top, org-label(s.title.text), skill-section(s))]
+  } else {
+    s.items.enumerate().map(p => block(above: if p.at(0) == 0 { topgap } else { rowgap }, below: 0pt, breakable: true)[#grid(columns: (34mm, 1fr), column-gutter: 10pt, align: top,
+      if p.at(0) == 0 { org-label(s.title.text) } else { none },
+      entry-ct(p.at(1), p.at(0), s))]).join()
+  }
+}
+#for (si, s) in data.sections.enumerate() [#if tpl == "organised-1" [#org-section(si, s)] else [#if not (tt-skip and si == 0) [
   #let tags = s.items.len() > 0 and s.items.all(it => it.lines.len() == 1 and it.lines.at(0).role == "tag")
   #let whole = tags or (s.kind in ("education", "languages") and s.items.len() <= 6)
   #let content = if tags { skill-section(s) } else { s.items.enumerate().map(p => entry-ct(p.at(1), p.at(0), s)).join() }
@@ -285,4 +305,4 @@
     #content
   ]
 ]
-]
+]]

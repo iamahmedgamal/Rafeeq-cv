@@ -1,0 +1,9 @@
+node_modules/
+*.ttf
+*.otf
+*.woff2
+*.pdf
+*.png
+*.jpg
+!docs/**/*.png
+.DS_Store

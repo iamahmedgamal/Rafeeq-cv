@@ -193,7 +193,7 @@
 #let with-photo-start(x) = if has-photo { grid(columns: (auto, 1fr), column-gutter: 10pt, align: horizon, photo-box(), x) } else { x }
 #let tt-body = if tt-skip { data.sections.at(0).items.map(it => it.lines.map(l => runstr(l.runs)).join(" ")).join(parbreak()) } else { "" }
 #if tpl == "twotone-1" [
-  #block(width: 100%, fill: accent, inset: (x: 6pt, top: 9pt * pad, bottom: 11pt * pad), outset: (x: 6pt), above: 0pt, below: 0pt)[
+  #block(width: 100%, fill: accent, inset: (x: 6pt, top: calc.max(9pt * pad, 4pt), bottom: calc.max(11pt * pad, 8pt)), outset: (x: 6pt), above: 0pt, below: 0pt)[
     #with-photo(masthead)
     #if tt-skip [
       #v(7pt * pad)

@@ -82,7 +82,7 @@ The default date format is "MMM YYYY" (month name and year, from `date.mmm.1..12
 - `tokens.templates` is the registry: ids, layout family, group (ink or colour), signature colour, geometry targets and the default photo slot, shape and size. Mapping of the shipped ids: clean-1 = single, compact-1 = compact, classic-1 = academic (centred masthead). New ids are `<layout>-1`.
 - Each template carries a heading style (plain rule, centred underline, bar, tinted bar, numbered, marker); compact-1 keeps the shipped bars.
 - `tokens.accentFloors`: a picked accent is refused (code `accent.contrast`) before it is saved when below 7:1 as text on paper, 7:1 for white on the accent as a fill, 3:1 for a fill against paper, 3:1 for the name and for rules.
-- Photo: `personal.photo` stays an opaque blob ref; the app hands the bytes to the engine in a separate map. Optional `style.photoShape` (square, circle, rounded), `style.photoFocal` {x,y} and `style.photoSizeMm`. A photo never adds a page and never enters the text layer.
+- Photo: `personal.photo` stays an opaque blob ref; the app hands the bytes to the engine in a separate map. Optional `style.photoShape` (square, circle, rounded), `style.photoFocal` {x,y} and `style.photoSizeMm`. A photo never adds a page and never enters the text layer. Known untested path, named rather than assumed: the shrink (22 mm down through 19 and 16 to 14 mm) and the drop are reached by no case in the corpus, because the photo sits above the contacts and no shipped case fills the page with the photo on. The rule is implemented and unproven; a case that reaches it does not exist yet.
 - Page strip: a CV that fits one page keeps the plain bottom margin; the footer strip is reserved only when the CV runs to 2 or more pages (two-pass typeset).
 - Picker strings: `ui.tpl.*` (5) and `ui.template.name.<id>` for the new ids (17 names in the contract catalogs; the academic look keeps the name "Classic").
 
@@ -118,15 +118,23 @@ A rail plus a main column. The rail is a second reading block, never a second co
 - Rail typography: 8.5 pt body, 8.5 pt bold section titles, no tracking and no small caps in either script, ink on paper
   for `sidebar-1` and white on the fill for `sidebarcolour-1`. The section heading casing rule of section 41 applies: no
   template changes the case of any string.
-- Vertical fit is decided from the data before layout, because the rail cannot flow to page 2. Estimated rail lines are
-  29 characters per line at 8.5 pt in 50 mm for both scripts, counted over the contacts, the skills and the languages,
-  plus 8 lines for a photo. Above 48 lines the skills and the languages print in the main column at their resolved
-  position, the rail keeps the contacts and the photo, and the engine reports `railOverflow`. A field is never dropped
-  and the rail is never clipped: a long rail moves sections, it does not lose them.
+- Vertical fit is decided from the data before layout, because the rail cannot flow to page 2. The estimate is computed
+  from the resolved data with two constants that every engine carries as the same numbers, `RAIL_CPL = 29` and
+  `RAIL_MAX_LINES = 48` (engine-pdf/web/engine.mjs, `railEstimate`): a contact takes `max(1, ceil(length / 29))` lines
+  at 8.5 pt in the 50 mm rail for both scripts, every skill is one line of its own, every language is one line of its
+  own, and a photo adds 8 lines. The 29-character figure is a contact-wrapping measure only: applied to the skills and
+  the languages as well it under-counts a skill-heavy rail by more than half and moves nothing the engine moves. Above
+  48 estimated lines the skills and the languages print in the main column at their resolved position, the rail keeps
+  the contacts and the photo, and the engine reports `railOverflow`. A field is never dropped and the rail is never
+  clipped: a long rail moves sections, it does not lose them.
 - Reading order: the main column leads the text layer and the rail's words follow it, so the name stays the first word
   of the document. A positional re-sort of the page (`pdftotext` default mode) reads the rail first in Arabic, because
   the rail sits on the reading-start edge; that is the same parser limitation recorded for `pdftotext -raw`, and it is
   what the "What an ATS sees" view must show.
+- Contact tokens in a rail (added 1.0.63): the extract rule that a contact's URL must appear as one whole token applies
+  only to a contact that fits on one line. A contact the rail breaks is split by design, because section 16 breaks it
+  at the widest prefix that fits, so its logical line is the contact and the fragments are not the expectation. A gate
+  that demanded a whole token there would either encode fragments as the answer or fail every sidebar CV.
 - Direction is one mirror, not a per-element flip: rail on the right, gutter on its left, edge rule on the rail's left
   edge, rail text flush to its start inset, photo centred in the rail, main column on the left.
 - The photo sits at the top of the rail, centred, 26 mm circle by default, 4 mm above the first contact row, and the

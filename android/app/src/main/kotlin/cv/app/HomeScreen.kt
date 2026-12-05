@@ -53,22 +53,43 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
     }) { pad ->
         ListPage(pad) {
             item {
-                SectionCard {
-                    RowTitle(env.t("ui.home.profileCard"))
-                    Muted(env.t("ui.home.profileHint"))
-                    PlainButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
-                    // Moved into the card, so they have to look like controls: a chevron on the trailing edge and a
-                    // hairline between them. Without that they read as body text, which is what the first frame showed.
-                    Hairline()
-                    ClickRow({ go(Screen.CoverList) }) {
-                        Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
-                        Chevron()
+                // With a CV in the list the profile is one more thing to edit, not the hero: it is the rarest job on the
+                // screen and it sat where the daily one belongs. With no CV it stays the hero, because then it is the
+                // next step and there is nothing else to do.
+                if (doc.cvs.isEmpty()) {
+                    SectionCard {
+                        RowTitle(env.t("ui.home.profileCard"))
+                        Muted(env.t("ui.home.profileHint"))
+                        PlainButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
+                        Hairline()
+                        ClickRow({ go(Screen.CoverList) }) {
+                            Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                        Hairline()
+                        ClickRow({ go(Screen.Website) }) {
+                            Text(env.t("ui.home.website"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                    }
+                } else {
+                    SectionBlock {
+                        ClickRow({ go(Screen.Profile) }) {
+                            Text(env.t("ui.home.profileCard"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                        Hairline()
+                        ClickRow({ go(Screen.CoverList) }) {
+                            Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                        Hairline()
+                        ClickRow({ go(Screen.Website) }) {
+                            Text(env.t("ui.home.website"), Modifier.weight(1f))
+                            Chevron()
+                        }
                     }
                     Hairline()
-                    ClickRow({ go(Screen.Website) }) {
-                        Text(env.t("ui.home.website"), Modifier.weight(1f))
-                        Chevron()
-                    }
                 }
             }
             items(doc.cvs, key = { it.id }) { cv ->
@@ -77,8 +98,14 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                     // information: the CV's own name was quieter than a filled button that only repeated what tapping
                     // the row does. The chevron says the row opens; the overflow keeps duplicate and delete.
                     SectionBlock(Modifier.clickable(role = Role.Button) { go(Screen.CvEditor(cv.id)) }) {
+                        val langNameOf = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
+                        // The name is the title, but a CV called "Arabic" is named after its language, which is the
+                        // subtitle's job: then the role the CV targets is the title, because that is what tells three
+                        // CVs apart when the user is choosing which one to send.
+                        val role = doc.profile.personal.headline?.get(cv.locale)?.takeIf { it.isNotBlank() }
+                        val rowTitle = cv.name.takeIf { it.isNotBlank() && it != langNameOf } ?: role ?: cv.name
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { RowTitle(cv.name) }
+                            Column(Modifier.weight(1f)) { RowTitle(rowTitle) }
                             CvMenu(
                                 canDelete = doc.cvs.size > 1,
                                 onDuplicate = {

@@ -58,6 +58,7 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
     val env = LocalEnv.current
     val doc by vm.doc.collectAsState()
     val save by vm.saveState.collectAsState()
+    val pages by vm.pages.collectAsState()
     val cv = doc.cvs.firstOrNull { it.id == cvId }
     if (cv == null) { back(); return }
     var tab by remember { mutableStateOf(0) }
@@ -71,6 +72,10 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
         val canUndo by vm.canUndo.collectAsState(); val canRedo by vm.canRedo.collectAsState()
         AppIconButton(AppIcons.Undo, env.t("ui.editor.undo"), { if (canUndo) vm.undoEdit() }, enabled = canUndo)
         AppIconButton(AppIcons.Redo, env.t("ui.editor.redo"), { if (canRedo) vm.redoEdit() }, enabled = canRedo)
+        // The page count is a fact about the document, not a mode: beside the preview chip it read as something the
+        // user had chosen. It belongs in the bar with the document's other state.
+        val pageCount = pages[cvId]
+        if (pageCount != null) Text(env.t("ui.prev.pages", pageCount), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         SaveBadge(save)
         if (!denseBar) AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
         Box {
@@ -83,7 +88,6 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
         }
     }) { pad ->
         Column(Modifier.padding(pad)) {
-            val pages by vm.pages.collectAsState()
             TabRow(tab) {
                 listOf("ui.mode.write", "ui.mode.design", "ui.mode.check").forEachIndexed { i, k ->
                     // same FitTitle as the app bar: shrink to the 0.7 floor, then a second line, never a mid-word break
@@ -100,18 +104,8 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (tab != 2) {
-                    Box(Modifier.weight(1f)) {
-                        ChipRow(listOf("p" to env.t("ui.edit.preview")), if (showPreview) "p" else null) { showPreview = !showPreview }
-                    }
-                } else {
-                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    ChipRow(listOf("p" to env.t("ui.edit.preview")), if (showPreview) "p" else null) { showPreview = !showPreview }
                 }
-                // live page counter: updates whenever the preview/fit measure reports a new page count
-                Text(
-                    pages[cvId]?.let { env.t("ui.prev.pages", it) } ?: "",
-                    style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = env.tokens.space("s2").dp),
-                )
             }
             if (tab != 2 && !showPreview) PageMeasure(vm, cvId)
             val previewPane: @Composable () -> Unit = {
@@ -193,6 +187,13 @@ fun IncludeSwitch(shown: Boolean, label: String, onToggle: () -> Unit) {
     val state = env.t(if (shown) "ui.cv.shown" else "ui.cv.hidden")
     Switch(
         checked = shown, onCheckedChange = { onToggle() },
+        // An off switch at the theme's default grey reads as disabled, and a user can conclude the field cannot be
+        // turned back on. The thumb and track stay at full contrast; the strike on the label carries "excluded".
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+            uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+        ),
         modifier = Modifier.semantics { contentDescription = "$label: $state" },
     )
 }
@@ -208,8 +209,12 @@ private fun PersonalFieldRow(label: String, sensitive: Boolean, shown: Boolean, 
     val env = LocalEnv.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, textDecoration = if (shown) null else TextDecoration.LineThrough)
-            if (sensitive) Muted(env.t("ui.cv.sensitive"))
+            // The mark says "sensitive" once per row and the card says what the mark means; five captions under five
+            // rows were texture, not information, and cost about 120 px at the largest font.
+            Text(
+                (if (sensitive) "\u2022 " else "") + label,
+                textDecoration = if (shown) null else TextDecoration.LineThrough,
+            )
         }
         IncludeSwitch(shown, label, onToggle)
     }
@@ -228,6 +233,7 @@ private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
             SectionCard {
                 RowTitle(env.t("ui.profile.personal"))
                 Muted(env.t("ui.cv.includeHint"))
+                Muted(env.t("ui.cv.sensitiveNote"))
                 val p = doc.profile.personal
                 val present = mapOf(
                     "email" to (p.email != null), "phone" to (p.phone != null), "city" to (p.city != null), "country" to (p.country != null),

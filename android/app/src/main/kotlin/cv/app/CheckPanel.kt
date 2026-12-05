@@ -50,6 +50,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
     var dismissed by remember(cvId) { mutableStateOf(setOf<String>()) }
     var expanded by remember(cvId) { mutableStateOf(false) }
     var openGroup by remember(cvId) { mutableStateOf<String?>(null) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var res by remember { mutableStateOf<Pair<FindingsResult, Map<String, String>>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember(cvId) { mutableStateOf(0) }
@@ -124,34 +125,27 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             Muted(env.t("ui.check.running"))
         } else {
 
-        // The missing list is what the user came to act on, so it is the screen's list; the completeness number says how
-        // far along they are and is sized to be read, not to shout. One meter drawing only, and always the tracked bar:
-        // at 100% an untracked bar turns into a bare rule and stops reading as a meter at all.
+        // The hero is the number of things to fix, not the percentage of fields filled. A completeness score is not a
+        // quality score: a CV can be 100% complete and still carry eighteen findings, and the big number was the one the
+        // user read before closing the screen. The missing keywords sit beside the count because they are the same kind
+        // of thing - work to do - and the missing fields are a list further down.
         SectionBlock {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    r.completeness.percent.toString() + "%",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.testTag("check.percent").semantics { contentDescription = env.t("ui.check.completeness") + " " + r.completeness.percent + "%" },
+                    shown.size.toString(),
+                    style = MaterialTheme.typography.displayMedium,
+                    modifier = Modifier.testTag("check.percent").semantics { contentDescription = findingsCount(env, shown.size) },
                 )
                 Text(
-                    env.t("ui.check.completeness"),
+                    if (shown.size == 1) env.t("ui.check.findings.one") else env.t("ui.check.findings.other"),
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
                 )
             }
-            LinearProgressIndicator(
-                progress = r.completeness.percent / 100f,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = env.t("ui.complete.label") + " " + r.completeness.percent + "%" },
-            )
-            if (r.completeness.missing.isNotEmpty()) {
-                RowTitle(env.t("ui.check.missing"))
-                for (p in r.completeness.missing) {
-                    ClickRow({ onOpenField(p) }) {
-                        Text(pathLabel(p), Modifier.weight(1f))
-                        Chevron()
-                    }
+            r.keywordGap?.let { g ->
+                if (g.missing.isNotEmpty()) {
+                    Muted(env.t("ui.check.keywordsMissing"))
+                    TokenChips(g.missing)
                 }
             }
         }
@@ -167,7 +161,6 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
                 // clipping a long list.
                 Column(Modifier.testTag("check.keywords")) {
                     if (g.present.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsPresent")); TokenChips(g.present) }
-                    if (g.missing.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsMissing")); TokenChips(g.missing) }
                 }
             }
         }
@@ -188,7 +181,12 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
                 val params = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
                 Text(if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *params))
                 if (g.size > 1) Muted(env.t("ui.check.occurs", g.size))
-                res?.second?.get(f.id)?.let { Muted(env.t("ui.check.fix") + ": " + it) }
+                res?.second?.get(f.id)?.let { fix ->
+                    // The fix is the action: it can be taken away from here and used. Dismiss, below, is the quietest
+                    // control on the card, because the most prominent thing on a finding must not be making it vanish.
+                    Muted(env.t("ui.check.fix") + ": " + isolate(fix, env.isRtl))
+                    QuietButton(env.t("ui.check.copy"), { clipboard.setText(androidx.compose.ui.text.AnnotatedString(fix)) })
+                }
                 if (g.size > 1) {
                     TextButton(
                         { openGroup = if (openGroup == f.id) null else f.id },
@@ -203,14 +201,27 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
                         }
                     }
                 }
-                TextButton({ dismissed = dismissed + g.map { it.id } }, Modifier.then(minTouch())) { Text(env.t("ui.check.dismiss")) }
+                PlainButton(env.t("ui.check.dismiss"), { dismissed = dismissed + g.map { it.id } }, Modifier.then(minTouch()))
             }
         }
         if (groups.size > 3) {
             if (expanded) {
-                TextButton({ expanded = false }, Modifier.then(minTouch())) { Text(env.t("ui.check.showLess")) }
+                QuietButton(env.t("ui.check.showLess"), { expanded = false }, Modifier.fillMaxWidth())
             } else {
-                TextButton({ expanded = true }, Modifier.then(minTouch())) { Text(env.t("ui.check.showAll", groups.size)) }
+                QuietButton(env.t("ui.check.showAll", groups.size), { expanded = true }, Modifier.fillMaxWidth())
+            }
+        }
+        // Fields the CV has not filled in yet. They are work, but not findings, so they come after the findings and
+        // they no longer carry a score of their own.
+        if (r.completeness.missing.isNotEmpty()) {
+            SectionBlock {
+                RowTitle(env.t("ui.check.missing"))
+                for (p in r.completeness.missing) {
+                    ClickRow({ onOpenField(p) }) {
+                        Text(pathLabel(p), Modifier.weight(1f))
+                        Chevron()
+                    }
+                }
             }
         }
         }
@@ -247,3 +258,19 @@ private fun TokenChips(tokens: List<String>) {
         }
     }
 }
+
+/**
+ * A sentence in the other direction, inside a paragraph in this one, needs its own boundaries. Without them the
+ * percentage sign, "SQL" and "Power BI" reorder against the surrounding Arabic and the punctuation lands on the wrong
+ * side. First-strong isolate (U+2068) ... pop directional isolate (U+2069) is the pair that does this without changing
+ * the text itself.
+ */
+private fun isolate(text: String, uiIsRtl: Boolean): String {
+    val hasArabic = text.any { it in '\u0600'..'\u06FF' }
+    val mixed = if (uiIsRtl) text.any { it in 'a'..'z' || it in 'A'..'Z' } else hasArabic
+    return if (mixed) "\u2068" + text + "\u2069" else text
+}
+
+/** "18 findings" as one sentence for a screen reader, with the language's own plural. */
+private fun findingsCount(env: Env, n: Int): String =
+    n.toString() + " " + env.t(if (n == 1) "ui.check.findings.one" else "ui.check.findings.other")

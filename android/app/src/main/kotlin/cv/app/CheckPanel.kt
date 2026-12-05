@@ -65,7 +65,12 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
         SecondaryButton(env.t("ui.ats.open"), openAts, Modifier.fillMaxWidth())
         val r = res?.first
         if (failed) Muted(env.t("ui.export.failed"))
-        if (r == null) { if (!failed) Muted("\u2026"); return@Column }
+        // No `return@Column` here: an early return out of a composable lambda leaves the composer's group unbalanced and
+        // the screen dies in Stack.pop with an IndexOutOfBoundsException. The harness found it the moment Check mode was
+        // drawn before the checks had arrived. The rest of the panel is the else branch.
+        if (r == null) {
+            if (!failed) Muted("\u2026")
+        } else {
 
         // The main thing, unboxed: how complete the CV is, at the size a number people act on deserves.
         SectionBlock {
@@ -111,6 +116,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
             } else {
                 TextButton({ expanded = true }, Modifier.then(minTouch())) { Text(env.t("ui.check.showAll", shown.size)) }
             }
+        }
         }
     }
 }

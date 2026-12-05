@@ -105,7 +105,16 @@ jobs:
         working-directory: android
         run: |
           gradle :app:testDebugUnitTest -PcontractsDir="$GITHUB_WORKSPACE/contracts" \
-            --tests 'cv.app.MeasureTest' --tests 'cv.app.StyleBlockTest' --tests 'cv.app.PdfGlyphsTest' --stacktrace
+            --tests 'cv.app.MeasureTest' --tests 'cv.app.StyleBlockTest' --tests 'cv.app.PdfGlyphsTest' \
+            --tests 'cv.app.ScreenHarnessTest' --stacktrace
+
+      - name: Upload the screen frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-frames
+          path: android/app/build/harness
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v4
         if: always()

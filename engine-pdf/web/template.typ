@@ -32,7 +32,11 @@
 // The block's values belong to the level it was computed at. Any other level is a fit probe: it derives from the table,
 // exactly as a document without a block does, so a sweep can still find the level that fits.
 #let use-rb = rb != none and lvl == rb.fitLevel
-#let foot = if rb != none { if rb.inputs.footer { 1 } else { 0 } } else { int(sys.inputs.at("foot", default: "0")) }
+// The footer strip is a render-time input, never a stored one: the engine compiles a document with foot=0, counts the
+// pages and recompiles with foot=1 only when there are two or more, because reserving the strip can change the page
+// count. A block therefore cannot carry it - rb.inputs.footer is a record of what the document was when it was stored,
+// and reading it here left every multi-page document rendered from a block without its strip.
+#let foot = int(sys.inputs.at("foot", default: "0"))
 #let isr = if rb != none { rb.inputs.dir == "rtl" } else { data.dir == "rtl" }
 // v2 look (lane G redesign): per-template numbers. Arabic values differ only where the script needs it.
 #let P = (

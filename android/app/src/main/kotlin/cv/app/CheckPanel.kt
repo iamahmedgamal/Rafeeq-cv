@@ -112,8 +112,10 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
             Muted(env.t("ui.check.jobTextNote"))
             LabeledField(env.t("ui.check.jobText"), job, { job = it }, multiline = true)
             r.keywordGap?.let { g ->
-                if (g.present.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsPresent")); Muted(g.present.joinToString(", ")) }
-                if (g.missing.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsMissing")); Muted(g.missing.joinToString(", ")) }
+                Column(Modifier.testTag("check.keywords")) {
+                    if (g.present.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsPresent")); Muted(g.present.joinToString(", ")) }
+                    if (g.missing.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsMissing")); Muted(g.missing.joinToString(", ")) }
+                }
             }
         }
 

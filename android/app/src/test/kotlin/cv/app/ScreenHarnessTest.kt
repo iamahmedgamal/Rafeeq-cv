@@ -13,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -62,10 +64,18 @@ class ScreenHarnessTest {
             PdfResult(ByteArray(64), pages, level, pages <= opts.target, pages)
     }
 
-    private fun shootAll(lang: String, tag: String = "", fontScale: Float = 1.0f, pages: Int = 2, level: Int = 1) {
+    private fun shootAll(
+        lang: String,
+        tag: String = "",
+        fontScale: Float = 1.0f,
+        pages: Int = 2,
+        level: Int = 1,
+        case: String = "corpus/cases/01-ar-experienced.json",
+        jobText: String = "",
+    ) {
         val app = RuntimeEnvironment.getApplication()
         Settings.of(app).uiLang = lang
-        val corpus = File(System.getProperty("contractsDir") ?: "../../contracts", "corpus/cases/01-ar-experienced.json")
+        val corpus = File(System.getProperty("contractsDir") ?: "../../contracts", case)
         val seeded = Codec.parseDocument(corpus.readText())
         FileCvStore(File(app.filesDir, "cv")).save(seeded, seeded.cvs.first().id)
         Engines.pdf = StubPdf(pages, level)
@@ -81,8 +91,13 @@ class ScreenHarnessTest {
         // is the same one the panel makes, so it warms whatever is lazy rather than faking anything.
         val warm = Thread {
             val t0 = System.currentTimeMillis()
-            runCatching { vm.runChecks(cvId, "") }
-            println("harness: first runChecks took ${System.currentTimeMillis() - t0} ms")
+            runCatching { vm.runChecks(cvId, jobText) }.onSuccess { r ->
+                println(
+                    "harness: runChecks took ${System.currentTimeMillis() - t0} ms, ${r.first.findings.size} findings, " +
+                        "${r.first.completeness.percent}% complete, ${r.first.completeness.missing.size} missing, " +
+                        "keyword gap ${r.first.keywordGap?.missing?.size ?: "none"}"
+                )
+            }
         }
         warm.start()
         warm.join(30_000)
@@ -140,6 +155,14 @@ class ScreenHarnessTest {
                         .resolve("check-nochecks.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     throw AssertionError("the checks never arrived: Check mode was still showing its waiting or failed state after 30 s", e)
                 }
+                if (jobText.isNotEmpty()) {
+                    // The keyword gap only exists once a posting is pasted, and pasting is a UI action, so the frame
+                    // does the action instead of the panel taking a test-only parameter.
+                    rule.onAllNodes(hasSetTextAction())[0].performTextInput(jobText)
+                    rule.waitUntil(30_000) {
+                        rule.onAllNodes(hasTestTag("check.keywords")).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
                 rule.waitForIdle()
             }
             val view = rule.activity.window.decorView
@@ -160,6 +183,16 @@ class ScreenHarnessTest {
     @Test fun fitPanelOnePage() = shootAll("en", tag = "-onepage", pages = 1, level = 0)
 
     @Test fun fitPanelNotReached() = shootAll("ar", tag = "-notreached", pages = 2, level = 3)
+
+    /**
+     * Check mode with something to check: a minimal CV and a pasted posting, so the frame has a completeness under 100,
+     * a keyword gap, and findings to lay out as cards. Stubbed in the same way as every frame here: the page count.
+     */
+    @Test fun checkWithFindings() = shootAll(
+        "en", tag = "-findings",
+        case = "corpus/cases/05-ar-minimal.json",
+        jobText = "Backend engineer, Kotlin, PostgreSQL, Kubernetes, Terraform, observability and on-call rotation.",
+    )
 
     /** The largest system font scale, where Arabic labels wrap and the layouts have to hold. */
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)

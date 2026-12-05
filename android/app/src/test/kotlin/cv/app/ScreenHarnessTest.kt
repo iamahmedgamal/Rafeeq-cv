@@ -251,6 +251,23 @@ class ScreenHarnessTest {
         )
     }
 
+    /**
+     * The same findings in the Arabic interface. The fix sentence is Arabic text carrying Latin tokens - "Power BI",
+     * "SQL", "CRM", a percentage - which is where a paragraph without direction isolation falls apart: the frame exists
+     * to show that sentence in the direction it will actually be read in.
+     */
+    @Test fun checkFindingsArabic() {
+        val counts = findingsPerCase(RuntimeEnvironment.getApplication())
+        val over = counts.filter { it.second > 3 }
+        val pick = over.maxByOrNull { it.second } ?: counts.maxByOrNull { it.second }!!
+        println("harness: arabic findings case ${pick.first} with ${pick.second} findings")
+        shootAll(
+            "ar", tag = "-arfindings",
+            case = "corpus/cases/${pick.first}",
+            jobText = "\u0645\u0647\u0646\u062f\u0633 \u0628\u0627\u0643 \u0627\u0646\u062f\u060c Kotlin\u060c PostgreSQL\u060c Kubernetes\u060c Terraform\u060c \u0645\u0631\u0627\u0642\u0628\u0629 \u0627\u0644\u0623\u0646\u0638\u0645\u0629 \u0648\u0627\u0644\u0645\u0646\u0627\u0648\u0628\u0627\u062a.",
+        )
+    }
+
     /** The largest system font scale, where Arabic labels wrap and the layouts have to hold. */
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)
 }

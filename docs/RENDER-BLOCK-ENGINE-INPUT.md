@@ -1,7 +1,7 @@
 # The render block in the engine input: the exact shape the web side must produce and read
 
 For the template fork lane, 2026-12-05. The Android side produces and carries this shape, and `template.typ` now reads it
-(android asset `fe61c11aed0a`); the web lane copies that one file and re-blesses its lock. This file is the shape itself,
+(android asset `44cfd87af537`); the web lane copies that one file and re-blesses its lock. This file is the shape itself,
 so the web side does not have to rediscover it. Contract: `contracts/resolved-cv.schema.json` and `contracts/cv.schema.json`,
 `$defs/Render`.
 
@@ -19,7 +19,7 @@ so the web side does not have to rediscover it. Contract: `contracts/resolved-cv
   "schema": 1,
   "fitLevel": 0,
   "templateId": "clean-1",
-  "templateHash": "fe61c11aed0a",
+  "templateHash": "44cfd87af537",
   "page": { "width": "210mm", "height": "297mm" },
   "size": {
     "name":    { "ltr": "24pt", "rtl": "23pt" },
@@ -88,7 +88,7 @@ A band look (`band-1`, `bandcolour-1`, `creative-1`) adds one more object, with 
    keeps each look's own floor, 15mm cards, 14.5mm band and twotone, 12.3mm boldheaders, marker, magazine), and the body
    is already scaled by `fontSizeScale` at levels 0-2. Nothing is recomputed at render time.
 5. **`templateHash` is provenance, not a gate.** A mismatch is expected and is the whole point: a document saved under
-   revision `108bf253ff6c` keeps rendering its own values under `fe61c11aed0a`. Refusing on the hash would strand every
+   revision `108bf253ff6c` keeps rendering its own values under `44cfd87af537`. Refusing on the hash would strand every
    saved document the moment the template is edited again. What is refused is a block for a *different look*
    (`templateId` mismatch), a missing key, and an unknown `schema`.
 6. **The values belong to their fit level.** `template.typ` applies them only when the level the engine asks for equals
@@ -99,6 +99,12 @@ A band look (`band-1`, `bandcolour-1`, `creative-1`) adds one more object, with 
    prints, and the level factors on gaps and insets (`gap` 1.0/0.6, `pad` 1.0/0.3). Everything the block does carry
    overrides the table; these three compose with it exactly as they composed with the table.
 
+   The footer one is the sharpest: the engine compiles with `foot=0`, counts the pages, and recompiles with `foot=1`
+   only for two or more, because reserving the strip can change the page count. `foot` therefore always comes from the
+   engine input and is never read from the block. `inputs.footer` stays in the contract as a record of what the document
+   was when it was stored; reading it left every multi-page document rendered from a block without its strip (found by
+   the fork lane on 2026-12-05, 6 of 6 stress renders, footer 11.3pt low on every page).
+
 ## Where the numbers come from (Android reference)
 
 `android/core/src/main/kotlin/cv/core/RenderSnapshot.kt`, `build()`: the margin arithmetic mirrors `template.typ` lines 35
@@ -108,7 +114,7 @@ the template text. `RenderSnapshotTest` pins every one of them against the real 
 ## Parity expectation
 
 The web tree is now byte-identical to the Android asset (`108bf253`, commit bd73728), and the block-reading revision is
-`fe61c11aed0a`, authored once in `android/app/src/main/assets/pdf/template.typ`. The web tree copies that file and
+`44cfd87af537`, authored once in `android/app/src/main/assets/pdf/template.typ`. The web tree copies that file and
 re-blesses `template.typ.sha256`; nobody hand-edits the second copy, and `PdfBundle.TEMPLATE_SHA_PREFIX` in `Engine.kt`
 is the Android side of the same hash. Once both read the block, the same document must produce the same block, and the
 same block must produce the same page on both engines: the block is the place that sameness can be checked byte for

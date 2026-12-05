@@ -1,7 +1,7 @@
 {
   "template": "android/app/src/main/assets/pdf/template.typ",
-  "templateSha256": "fe61c11aed0a745a65ec60bf6d456ac2edee792648d97298c9fff5145ac9b3ac",
-  "templateHashInBlocks": "fe61c11aed0a",
+  "templateSha256": "44cfd87af537b316dc320356b250cee8ce53924f87ac93d21e3615cf729c8443",
+  "templateHashInBlocks": "44cfd87af537",
   "generatedBy": "engine-pdf/web/blocks/gen.py, a transcription of cv.core.RenderSnapshot.build",
   "sets": {
     "base": {
@@ -46,7 +46,7 @@
       "file": "clean-1.L0.json",
       "look": "clean-1",
       "level": 0,
-      "sha256": "a757add077147900595abee24b7ebb6f59e0ce6f1cb376ab9d8c3d690a14cff0"
+      "sha256": "b881f5ba64c12d2b3d0e4d9b731389c714c07edbe274a894a2bbc36e9111e55c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -59,7 +59,7 @@
       "file": "clean-1.L1.json",
       "look": "clean-1",
       "level": 1,
-      "sha256": "25a8f9d5439d843da49d817fafc5c7a9b7c467389f263bfa1d8b49f812195c78"
+      "sha256": "4aa67f927689a56447780a249e2f9969a0cc63f1a08f4881e37abf72564f8a51"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -72,7 +72,7 @@
       "file": "clean-1.L2.json",
       "look": "clean-1",
       "level": 2,
-      "sha256": "f18ab860e81ce6f8447f46be4c2fac839e9fb3fe6df3837101187419e1f7d711"
+      "sha256": "4b820e60a74d83c7b56ba722f8bddf2b07e5beea4aa95a237c27fd58429bcf6f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -85,7 +85,7 @@
       "file": "clean-1.L3.json",
       "look": "clean-1",
       "level": 3,
-      "sha256": "09f8d02d6773e7265b979bfa3482c52a91e0af1d6d067f49139037b3b641705c"
+      "sha256": "987f7417e41cf4f581979c3dbbfa1233d5cdc9239d8908503c0fcea7d9e10fa5"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -98,7 +98,7 @@
       "file": "classic-1.L0.json",
       "look": "classic-1",
       "level": 0,
-      "sha256": "4a084f19e434ccc3c3da2472651afdac8a0fba7300233ca5af062408febcabf7"
+      "sha256": "fd1ab5bc5fec39828a8f0f84dab70fb157e72454ffcbb99f5b49603a0811608a"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -111,7 +111,7 @@
       "file": "classic-1.L1.json",
       "look": "classic-1",
       "level": 1,
-      "sha256": "d4a7d4cb41c10185595f43804e842beaf1a8acb247914a35b42840c2f15fdde4"
+      "sha256": "7f7d2ccead8221d67ff234d5cdf05be30f4e17520934cb04fd456157395419a7"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -124,7 +124,7 @@
       "file": "classic-1.L2.json",
       "look": "classic-1",
       "level": 2,
-      "sha256": "779f9fe4921a0ab8ed6da2b9550f7c950e86178157884cbc90fef342479a9143"
+      "sha256": "ca38ee57d3c878154f7818b4cc0ae96e4712eec049a9ef71e0cbf0bf1668b528"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -137,7 +137,7 @@
       "file": "classic-1.L3.json",
       "look": "classic-1",
       "level": 3,
-      "sha256": "a3a44792e65a5220c360a86a8d126abbf49ae8fca24d0cf09ef340bd8360a8fb"
+      "sha256": "1ef93c611ed98e8750255411d2556c71f55e7df045e798b7ce3a3f692c0430bf"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -150,7 +150,7 @@
       "file": "compact-1.L0.json",
       "look": "compact-1",
       "level": 0,
-      "sha256": "47368b753f4d2ba6fcbee444ee5ce50540cbb6c9983c38d5b0d2dfdec8a5f5e7"
+      "sha256": "34a3858bb9640b2085d677bdc1808c4d6ac29d0d56874eac0d9bca8ab1c8dab6"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -163,7 +163,7 @@
       "file": "compact-1.L1.json",
       "look": "compact-1",
       "level": 1,
-      "sha256": "5d5fbaccb41d730bde7d3636e07cf9334e2f4a9fce0256fc27cea9f5a4f644eb"
+      "sha256": "2ed62bc81f755702116a2621e0259e523c82b9fe57cff3320a682a50629f7fa5"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -176,7 +176,7 @@
       "file": "compact-1.L2.json",
       "look": "compact-1",
       "level": 2,
-      "sha256": "6aa8ed270bd58adc89a3534651227a9db1c812b83a33f4f76944743a9489fdf6"
+      "sha256": "960101d2881f174e2edb1e5222a3d2c1193ac11d45b604333766a75507ae0780"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -189,7 +189,7 @@
       "file": "compact-1.L3.json",
       "look": "compact-1",
       "level": 3,
-      "sha256": "8a5226c845bdf63703631d1c589f2b6fa167ab13d9d8abdb85bfc60e6d8c3082"
+      "sha256": "35a26736acf2c5cc14255b896b14ec5b942e9bd453808c69b44486da70e0f652"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -202,7 +202,7 @@
       "file": "minimal-1.L0.json",
       "look": "minimal-1",
       "level": 0,
-      "sha256": "f6d3c52fad3aadbeca18812b8bc43d1ed871920f417aa315c9c6ae0190285ee0"
+      "sha256": "cf46769f28dc9465ebb04df0bc2e01bd0b9fa883bd8ee555d90779d4297fe784"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -215,7 +215,7 @@
       "file": "minimal-1.L1.json",
       "look": "minimal-1",
       "level": 1,
-      "sha256": "be77cc1ab49f43fcd105e9a6dc834f43b76ea10ff7dd41029184f8357de4a1a8"
+      "sha256": "d7bc6bd9d6ea057efafae9be687920e13d1a67ba7384399b349ddeedabdb9c27"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -228,7 +228,7 @@
       "file": "minimal-1.L2.json",
       "look": "minimal-1",
       "level": 2,
-      "sha256": "1e11b25860abc96cc5eb567948d3cfdddc4d068643c11df05e5f06dd5af13ac6"
+      "sha256": "5688bc79b492c046ae4ce7c41f74b5008b0d6e9f67906811ec8d5759bf91b67e"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -241,7 +241,7 @@
       "file": "minimal-1.L3.json",
       "look": "minimal-1",
       "level": 3,
-      "sha256": "0ca610f3869027edfbf7ccb0803c6a839bb6763be953aabbc1996eec19698e0f"
+      "sha256": "faa4d0309c37745616fb0ec27a37c475c3d4b64e2f5251bb23204c531ea7ed71"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -254,7 +254,7 @@
       "file": "executive-1.L0.json",
       "look": "executive-1",
       "level": 0,
-      "sha256": "eee94437cb59fefd8d85116a09559c134144f41a9e572e42ede1c5bdcab91742"
+      "sha256": "96f25167d9ad56c008c089efbdb63aa7335d8a813cf110e53d959f9411e2bfe3"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -267,7 +267,7 @@
       "file": "executive-1.L1.json",
       "look": "executive-1",
       "level": 1,
-      "sha256": "ee581a1afbb480a73e28fab4f42360b1c9e50d14a2de8fe9d2ade6aa10c7c00f"
+      "sha256": "4cb455a5851d774f591b310c14d3b3ae86cba1b505805960957a8adc8d9d3bac"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -280,7 +280,7 @@
       "file": "executive-1.L2.json",
       "look": "executive-1",
       "level": 2,
-      "sha256": "1d91e7786a62820c002502938616b44e53e942ac756d775e98e75c1fb0462e4c"
+      "sha256": "fe4eb92ba5ba574eafa1f7828fb751b75312ead4439cff00c380cf84c362ca59"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -293,7 +293,7 @@
       "file": "executive-1.L3.json",
       "look": "executive-1",
       "level": 3,
-      "sha256": "dfe21da5457d28d474346f917c7155db7758bee0aba0bdb278e755cdac272b8c"
+      "sha256": "787908c8374d2d5e69e2e320b302180f1b30db8d83c7c066ff164359e6019848"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -306,7 +306,7 @@
       "file": "boldheaders-1.L0.json",
       "look": "boldheaders-1",
       "level": 0,
-      "sha256": "ec1ddf5e526a7404f6b252d3d690ebe317ad2ec5fa039f391fba609e907ac8e1"
+      "sha256": "d19510b22fa014132d399a5f281f002b3ede9310be7c0cacf37a5d846592670a"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -319,7 +319,7 @@
       "file": "boldheaders-1.L1.json",
       "look": "boldheaders-1",
       "level": 1,
-      "sha256": "dd48ab45f2d2440ea296a140c8f495cd661cfb4c87a9841adeca498d3bb3a2b9"
+      "sha256": "c1ad7394a15dc6c93d0eb797f4d4ef20b0cc19aa5d189462caae3cb630c9ad71"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -332,7 +332,7 @@
       "file": "boldheaders-1.L2.json",
       "look": "boldheaders-1",
       "level": 2,
-      "sha256": "bf5f11949e3c57d69370dd56725fb297ffd8003709c7274c396164055ecf588c"
+      "sha256": "d04640a6c182e50d904661aa901657e140e19e82a6f1eef7e95b2a6d6d36f90b"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -345,7 +345,7 @@
       "file": "boldheaders-1.L3.json",
       "look": "boldheaders-1",
       "level": 3,
-      "sha256": "ab385b90521c0816a32765e1f4ef8a9ef201da847cbc7b9906a3d9a146e35ed8"
+      "sha256": "3ebcd2585b61986009b3263fb2b444028e3340c9291f56c6691c3e62e9b53915"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -358,7 +358,7 @@
       "file": "magazine-1.L0.json",
       "look": "magazine-1",
       "level": 0,
-      "sha256": "7c2c2db1aed369eceb62cb603a1d45353681843ba000a14edecc9c6e20e1405e"
+      "sha256": "bae392b1d7e9ca31f4074536e8e73b7957a2a2ca9f03ea133ebc1b34aeb6fd8d"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -371,7 +371,7 @@
       "file": "magazine-1.L1.json",
       "look": "magazine-1",
       "level": 1,
-      "sha256": "58a1b79b0e27d5017ec2531e2ed7b8a22c0eaf7c5e49629cbda684b0b25c2d51"
+      "sha256": "fb22c8663be03694e9e4352c9cfd4b921093ce02e870600079effdd4feaec13c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -384,7 +384,7 @@
       "file": "magazine-1.L2.json",
       "look": "magazine-1",
       "level": 2,
-      "sha256": "5295b6cd0ebfcfc8f89ca431363d7b60ecd64ab380859caeffca3b8389cc3b46"
+      "sha256": "ee58986202a522b604483023773c800944e6b55f54c15e90d23b6f9aef977336"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -397,7 +397,7 @@
       "file": "magazine-1.L3.json",
       "look": "magazine-1",
       "level": 3,
-      "sha256": "1681f0a0fcff2eaed2512e8426d45891583ee7ff93db269990119d35fb6e2ea3"
+      "sha256": "924dadcc49563bf8c9c227d337975a305ed46f23ae3ecd6698cde16a0e9c9cce"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -410,7 +410,7 @@
       "file": "cards-1.L0.json",
       "look": "cards-1",
       "level": 0,
-      "sha256": "cbe7eade2b1a46d3c276654985b3d2dbb6d826f786598a080f59b0356a193187"
+      "sha256": "ddd703708c1a228f58ce37071345da66867efedd010aa2969637fe589f5fdba6"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -423,7 +423,7 @@
       "file": "cards-1.L1.json",
       "look": "cards-1",
       "level": 1,
-      "sha256": "cda8fd16cb853c2a9991898d89f1695910ccde94419c83ce1ffa1d1c2287135b"
+      "sha256": "7675a1d8b608ca550238fc2efc1341235293ee0860b996fb869847d78ec21e5e"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -436,7 +436,7 @@
       "file": "cards-1.L2.json",
       "look": "cards-1",
       "level": 2,
-      "sha256": "2bda173ccd69ff7425cfdc52381df62e3c064ffa4640cad16bb2045705c312f9"
+      "sha256": "188ef863b9ce713541340841c92848d9ee4eb9c5e0f571b5dee7a85ca2c74472"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -449,7 +449,7 @@
       "file": "cards-1.L3.json",
       "look": "cards-1",
       "level": 3,
-      "sha256": "b6501f9480b21864f10513febfd278ce2b9b7d4786a23269bf148ab1a37b17a1"
+      "sha256": "cc225fc5e3e2a2a01b55fcdf659936103e095efa503ada0ad70693e008bb9730"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -462,7 +462,7 @@
       "file": "marker-1.L0.json",
       "look": "marker-1",
       "level": 0,
-      "sha256": "fd0e944f7be6f3fcf73c9157b63f0d0e22127b14dae72fdd2bfdd704d7e99be8"
+      "sha256": "5e7acccc831b7d0f4e1fb9d12a6603763e592db992af287f0efc74be4649f994"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -475,7 +475,7 @@
       "file": "marker-1.L1.json",
       "look": "marker-1",
       "level": 1,
-      "sha256": "0b5ffc1ef51ae31e02047c8abb228e449c4e8e683efcf1e5b4969604ff2ef7bc"
+      "sha256": "b8d6a25352c44e280625e88e8cec4b6c0686a82c397979ea45b4e477989b9de5"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -488,7 +488,7 @@
       "file": "marker-1.L2.json",
       "look": "marker-1",
       "level": 2,
-      "sha256": "4decf03098082b7f4203ce807f4009b7a53a06636b0cd49128f4cdf8d1c2a4fe"
+      "sha256": "a4eb3feb79576454eb95b2703324692335b57dd3310c6d089b033bab21563b69"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -501,7 +501,7 @@
       "file": "marker-1.L3.json",
       "look": "marker-1",
       "level": 3,
-      "sha256": "e2f2aacf5699d6cb956f4914cad13d89e7bb7164090a7683cdfd25d385feffae"
+      "sha256": "575a981e38902843c98121c97dc6021478b150f33dbdf3027853147e5ebc171c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -514,7 +514,7 @@
       "file": "organised-1.L0.json",
       "look": "organised-1",
       "level": 0,
-      "sha256": "33ce8f4d4f5e913c0ea49f763fa463deb0ef7908703377d47a5d6cc86039d0be"
+      "sha256": "40d4eb7099340f6df499d851c65d83f5075d2e475bd7fb86af242e6126a4f857"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -527,7 +527,7 @@
       "file": "organised-1.L1.json",
       "look": "organised-1",
       "level": 1,
-      "sha256": "deeb48c1d9e43e7ed0a5874dd44a247a8c64d6d307612cb1989902c5acd59928"
+      "sha256": "6b5878ac694e4302992d9f2b8fbd6922fc88c621bf68a9fbcd132431d27d83f8"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -540,7 +540,7 @@
       "file": "organised-1.L2.json",
       "look": "organised-1",
       "level": 2,
-      "sha256": "78965f4481ed58ddadfb8a7d436564eadc0d86dfb9741a838fa4be8243a4d3a3"
+      "sha256": "193e8f67f2fd6b7dab386484a5cae2072cd75fd64729d1fa147b1a64b28c9d6a"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -553,7 +553,7 @@
       "file": "organised-1.L3.json",
       "look": "organised-1",
       "level": 3,
-      "sha256": "a0dad799945c602cd666cd6f0aa7c992a506ef48482f990515b59beb82b34a19"
+      "sha256": "911aa003a66f94aff5024140ae3e6d17f77a9dc1288a4b30a9c971fdb4a57a02"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -566,7 +566,7 @@
       "file": "creative-1.L0.json",
       "look": "creative-1",
       "level": 0,
-      "sha256": "837832691e7e1a45e32db5e24485f909df911f967e754f64ee2dd63e454dfac2"
+      "sha256": "ef0945168080269ff975db94a720d339b8c5784a365f26c9cd3ef42cf51c4478"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -579,7 +579,7 @@
       "file": "creative-1.L1.json",
       "look": "creative-1",
       "level": 1,
-      "sha256": "956d8fc4eecdd37e385e21237cc5e142da3029e6b45f459bf1dca25088a9904e"
+      "sha256": "234ce24288b0b6087fabddc3d68428ff20a221d6412d01afb08c1ce02f2aab69"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -592,7 +592,7 @@
       "file": "creative-1.L2.json",
       "look": "creative-1",
       "level": 2,
-      "sha256": "6291030573ed41cb674c3a59a86d1b1b1dd5d2b3fc458f8118c26b2dbaa453c9"
+      "sha256": "32806c5f6a6cb0784279bdaa6a6184b61e324431b48ef2e1e7d9a332a8bcf496"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -605,7 +605,7 @@
       "file": "creative-1.L3.json",
       "look": "creative-1",
       "level": 3,
-      "sha256": "963e709fe8423a294c0bc26544355ae21c1abf3c44ed81740e1925a3ca7773c5"
+      "sha256": "01321b213ce5e3e3af3bd2b914a5c4c36068c79639c95c0b1834272b3726924d"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -618,7 +618,7 @@
       "file": "twotone-1.L0.json",
       "look": "twotone-1",
       "level": 0,
-      "sha256": "f61e80e5acf629b302eb1c1df4e6a15f3c1076ece3db0171dd7dc68e18460c58"
+      "sha256": "863fa98c7f7588f885ecf0a73b3dc7db62f3a470ba4c90fa0d08dbd27fd60c91"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -631,7 +631,7 @@
       "file": "twotone-1.L1.json",
       "look": "twotone-1",
       "level": 1,
-      "sha256": "b69ed9695bdce8aebb37e9775077b95afcabafc66b3aeffae7d1b96a679ffef0"
+      "sha256": "d15d7136378e514b9dfc6f31585d9c4863142f38deeed2df9d176e4c4a128552"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -644,7 +644,7 @@
       "file": "twotone-1.L2.json",
       "look": "twotone-1",
       "level": 2,
-      "sha256": "0824fa9dc411e56730e006e631eb72afa4e4bb2b417f54973a1223640f28eaae"
+      "sha256": "985fc5d58921e22eedbc09d869b5bce7f146925e977ff6b3ced7f8b1371169d9"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -657,7 +657,7 @@
       "file": "twotone-1.L3.json",
       "look": "twotone-1",
       "level": 3,
-      "sha256": "6a603d60cedd2173aa555646f0210960a1ddf3f27d56198a7b7f92f6f2e10db2"
+      "sha256": "e906fb15990835b80bebf6327717eaa64fcebbd68babf8c43f11564aa8926deb"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -670,7 +670,7 @@
       "file": "band-1.L0.json",
       "look": "band-1",
       "level": 0,
-      "sha256": "336451084ac89c85be32ae0316aa7c05b27d336daa03b4348d06129f0b328782"
+      "sha256": "7aac9d68c0a44803f513dfdd3ef46bd0679de5f5dd16e3e56c715f2d7c809ef4"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -683,7 +683,7 @@
       "file": "band-1.L1.json",
       "look": "band-1",
       "level": 1,
-      "sha256": "ee3de76aca0400587dcd4f53dfeaa1ec645195c4d772d0152bb51ef371fc07b3"
+      "sha256": "7e5c667c08c82e88b319d15119629c8c1e528502bb6d0788ecd0a5e2f3d0b865"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -696,7 +696,7 @@
       "file": "band-1.L2.json",
       "look": "band-1",
       "level": 2,
-      "sha256": "fa3e324923b9cff99b930b9eed9eb91f578e2f867238ca2c62dd607dc42be4a5"
+      "sha256": "a2b543d394a2df171398a5aedada1c0ab187f5b1d0f0e80d03de2dfc8daaa44f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -709,7 +709,7 @@
       "file": "band-1.L3.json",
       "look": "band-1",
       "level": 3,
-      "sha256": "c9bc328c590e4d6b31e896a0c3747dd88e88d713fe1a0f8b54af1f17c19ddf10"
+      "sha256": "204e1c422d1b50f2cf02bf8e7980d6a58cbc01b0492e765fe935a59a9d907acb"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -722,7 +722,7 @@
       "file": "bandcolour-1.L0.json",
       "look": "bandcolour-1",
       "level": 0,
-      "sha256": "ddcb1c317693ec76c6d06a64324ce72fbd6a275bb9708efed05a81eb70dedf71"
+      "sha256": "1e8848de580c573c062dbdf69fd4ab41aaa4e1faf918b94f18f1cf8b63b4bbf4"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -735,7 +735,7 @@
       "file": "bandcolour-1.L1.json",
       "look": "bandcolour-1",
       "level": 1,
-      "sha256": "553d14ce8b1ae05eb2ef201d2ece755f005dcf054d1499fa2c789fb8c96c124b"
+      "sha256": "b635fbb66588b2c7b13d7cd201ea1b7382fe6412cd69876491485711fe1675a4"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -748,7 +748,7 @@
       "file": "bandcolour-1.L2.json",
       "look": "bandcolour-1",
       "level": 2,
-      "sha256": "75bcf0e7877c12482d8ea39f87290a8067a68a95cf955af93f3ed5b1b9536844"
+      "sha256": "7bf52548aab504b3d6754f150ba926194f0280e961b172be57941e1badf47134"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -761,7 +761,7 @@
       "file": "bandcolour-1.L3.json",
       "look": "bandcolour-1",
       "level": 3,
-      "sha256": "447eba8bdda77be5b969560d79af6f5968ad48364600469e2f760f86ed4d3232"
+      "sha256": "05e346da9b4504d10b1457095d841328042ae356bf85e36e4f3075393a4dafca"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -774,7 +774,7 @@
       "file": "sidebar-1.L0.json",
       "look": "sidebar-1",
       "level": 0,
-      "sha256": "4c8a57ac6250965781a960a1186fcfd50c21fc12aa662d6f86a70afc1a3994eb"
+      "sha256": "3a7e3918e0a03faeeea951705a50407f3678551460fef7d9fbcb4aaf029830e6"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -787,7 +787,7 @@
       "file": "sidebar-1.L1.json",
       "look": "sidebar-1",
       "level": 1,
-      "sha256": "e27320ecbe87523b2dd0b47e4e934673dc813c3e770d0dd3eac9c5748328f0f8"
+      "sha256": "b2c69a672f609f6806ebe9939fa147529462758df99074065ec68d59eff17de2"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -800,7 +800,7 @@
       "file": "sidebar-1.L2.json",
       "look": "sidebar-1",
       "level": 2,
-      "sha256": "9c74ba06b7eefb455ef01bf75f59cfb2fa3c8cebf4e87295c7e128274a91bbf5"
+      "sha256": "74e92dfa5d5b6e75f12000a2c15d45ca5ac30d0dd118b209fcfce7f38c85ad4f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -813,7 +813,7 @@
       "file": "sidebar-1.L3.json",
       "look": "sidebar-1",
       "level": 3,
-      "sha256": "688af910879a5f2940877a1e5827700aa84e2db6142f9473b3bfcf1174c08930"
+      "sha256": "1b595991dc189877ce6348fdf5d8aadcf7143dd2a68d7e52969f3915333d9768"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -826,7 +826,7 @@
       "file": "sidebarcolour-1.L0.json",
       "look": "sidebarcolour-1",
       "level": 0,
-      "sha256": "8127a7870e0670bfd890c124a2890873306b3c844ddded2957dfae5baf3da4f5"
+      "sha256": "48b2a65c383cfb8b60621a1784347611288286d3277de56e1cec5b02463a426c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -839,7 +839,7 @@
       "file": "sidebarcolour-1.L1.json",
       "look": "sidebarcolour-1",
       "level": 1,
-      "sha256": "de7daf76c558134a60bd159360867171947af116a89b784bbbaa11cef8514595"
+      "sha256": "79a490a01f2984c9b040a013aa3cf40cc6d458952002279b2642f3f6e01ddc5f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -852,7 +852,7 @@
       "file": "sidebarcolour-1.L2.json",
       "look": "sidebarcolour-1",
       "level": 2,
-      "sha256": "24a5dc86973a20b50ba9ee299ae4ee43543971732d45c94e990b17fa67eb008d"
+      "sha256": "a2fc8095272c60f174fddb50a2b119d1a622146aa7e4ac742a69de60ad79a8f6"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -865,7 +865,7 @@
       "file": "sidebarcolour-1.L3.json",
       "look": "sidebarcolour-1",
       "level": 3,
-      "sha256": "55e78f29cd178c2d17a51ebfcbfa360678f09a458a164e259c945ca0c1cf0a57"
+      "sha256": "61b918c13b9800a119d18d4c96fcc05243ad720e9e95d8fa5b0246d4817cad81"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -878,7 +878,7 @@
       "file": "timeline-1.L0.json",
       "look": "timeline-1",
       "level": 0,
-      "sha256": "8a57e47fdbbe996eacfd0848ca8f859f557bddc79ef43862e8a4d16323c2e842"
+      "sha256": "114eb648d1af690468af8c6f0c9fde47489a6ea0b79eecb28af6ec0c420c7b36"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -891,7 +891,7 @@
       "file": "timeline-1.L1.json",
       "look": "timeline-1",
       "level": 1,
-      "sha256": "7ac45bca256f9c0407cdadcf8d09cfc87ae2148e2e689742c1dac08eee27dd59"
+      "sha256": "f32ea6a99176cbc8005c272ba2261ea7cc995d7fe897602200d4ce761c3549dd"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -904,7 +904,7 @@
       "file": "timeline-1.L2.json",
       "look": "timeline-1",
       "level": 2,
-      "sha256": "1c55fac50e33144dfbab27f1345f320676ed4088993d41c50104e75703b25112"
+      "sha256": "1581b3bc01a3422affb9a9496601238d209b3c159f4fe121507bd4e367b906be"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -917,7 +917,7 @@
       "file": "timeline-1.L3.json",
       "look": "timeline-1",
       "level": 3,
-      "sha256": "9d024dde4b8c15571c0b5d480281371a40b1e08198ee5d144994e61b3281088b"
+      "sha256": "51b9e9a60bdc2f8e7ea5453fea3c641a5e78fabc286ae7e944301fa53142a8d6"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -930,7 +930,7 @@
       "file": "tabular-1.L0.json",
       "look": "tabular-1",
       "level": 0,
-      "sha256": "2a6699069b485555a6070038355cc6782193c83a07cfcea18430f41970fbf564"
+      "sha256": "5f410ac8d83c9c6fe4c8931148addc479a5a24ae5ddce6842382831adbbaffea"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -943,7 +943,7 @@
       "file": "tabular-1.L1.json",
       "look": "tabular-1",
       "level": 1,
-      "sha256": "31f424d0c3a95bf217a54975738c085d506d3a6e4303188191e393db42f0dcdf"
+      "sha256": "3c5bd2cf69f6089c08865e5bdf28bd045bad1057c887a091ba9095be8797f741"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -956,7 +956,7 @@
       "file": "tabular-1.L2.json",
       "look": "tabular-1",
       "level": 2,
-      "sha256": "abd5da2b306ac1c26e4a71f6f9ad7cf8d756e3b124a655d1ef46651c2c1ec639"
+      "sha256": "04dbb828c8a96a45220ddacf5fea2a0ab8e30accc5471bab7dcf7ff1ab412a57"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -969,7 +969,7 @@
       "file": "tabular-1.L3.json",
       "look": "tabular-1",
       "level": 3,
-      "sha256": "3553de3842d1d80ab80f850aa743d0cdfc8f2998c0039e62c7a23751be5e4bb0"
+      "sha256": "d7fa26c0eacfbc5d7802f262f82026e093b3e88ab3153a0665ff91e3147df36a"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -982,7 +982,7 @@
       "file": "framed-1.L0.json",
       "look": "framed-1",
       "level": 0,
-      "sha256": "2c224f2b1314d7faefebab9858f4d9239066bac0b9c0b8aa0fa31f86461c6440"
+      "sha256": "09d9c12b1d761c6a0c7f63cc3f60a2bdefb0f634d103c9460f0546c6ea19c146"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -995,7 +995,7 @@
       "file": "framed-1.L1.json",
       "look": "framed-1",
       "level": 1,
-      "sha256": "28b69fbce8d875f1b05fda78e30dde52b02738715aae1cfebb3d21ca18f969d9"
+      "sha256": "14cd6c6ff1fb1fad4a4901936892494425461c6160a28c0d3c041d8c847a177e"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1008,7 +1008,7 @@
       "file": "framed-1.L2.json",
       "look": "framed-1",
       "level": 2,
-      "sha256": "34e5df3e1e12923ab0d81e85fbcfcd618074052e5d9955772a7ebf9f914bc614"
+      "sha256": "7260cb02bd42c2b6fc127250a504bd6da305b6d51c6aa6faf453b236541fa052"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1021,7 +1021,7 @@
       "file": "framed-1.L3.json",
       "look": "framed-1",
       "level": 3,
-      "sha256": "9146ebfd00d8259a2c194377897922c3648566112ec9e67e0e4e82d80607f93e"
+      "sha256": "5129638439c18fce470e146deb65eef486e8b2d5181ca2d8c57fa55e946012a1"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1035,7 +1035,7 @@
       "look": "bandcolour-1",
       "level": 0,
       "accentValue": "#1F3A5F",
-      "sha256": "48c737974b65180f71200a65e98f312dcb327acd32e7576bb2c43b908c902116"
+      "sha256": "a85907a496a5b62bdd4b457aa3156a6b0c25d203995c048a32fdced1d0a23bdf"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1049,7 +1049,7 @@
       "look": "bandcolour-1",
       "level": 1,
       "accentValue": "#1F3A5F",
-      "sha256": "d8c3d870baeb9273f1d2aef7d531db13c921c83127c47380b03ae16aa383cdf5"
+      "sha256": "49c248e4b245dac39b0a3b85f850613ff084dd1dfbaa5372a729ad873b4eefb1"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1063,7 +1063,7 @@
       "look": "bandcolour-1",
       "level": 2,
       "accentValue": "#1F3A5F",
-      "sha256": "81977d0f1512ed23c92cce01ad2473c12f42f0a792c9934f6fa8002b9920be52"
+      "sha256": "1acf6563c7526450687b43a3bc6b7b29c5013992bd1fe3e9e66f12e6d7c644ec"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1077,7 +1077,7 @@
       "look": "bandcolour-1",
       "level": 3,
       "accentValue": "#1F3A5F",
-      "sha256": "162f8d9cffb30a6d9ee0655ab5e240da824ffa82005af6156db1bcf295f0a449"
+      "sha256": "6117ac2a4ab3a6a8c20b632ba43fed301c225912dbeb4839008908d6e34c8333"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1091,7 +1091,7 @@
       "look": "boldheaders-1",
       "level": 0,
       "accentValue": "#2E3A45",
-      "sha256": "5045a02b1452a2ac91f0ac83d474ae8469af0f73f6f4580446bb4d460336c467"
+      "sha256": "f4ccfb08049d4d7ccd19383033612bafdf8216cfa78f40846e0723ecf999611e"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1105,7 +1105,7 @@
       "look": "boldheaders-1",
       "level": 1,
       "accentValue": "#2E3A45",
-      "sha256": "fe8a99f9d78981ff68512368483cd64ccbd3ee4666fa77cc63fce7fa596c0846"
+      "sha256": "7ff5305c9f4602fb541e168545dcbbd3242d6814a7c74fb2e82e32e07def7a5a"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1119,7 +1119,7 @@
       "look": "boldheaders-1",
       "level": 2,
       "accentValue": "#2E3A45",
-      "sha256": "5cbfdbe59b50a8007e9331be5ab09b0edf6e22ce895b770ebac0dbd4f9f97388"
+      "sha256": "457054b5b712e7364fabbbf9955e1bfbfc9bdf2572b546aed7691f8f6905ce5c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1133,7 +1133,7 @@
       "look": "boldheaders-1",
       "level": 3,
       "accentValue": "#2E3A45",
-      "sha256": "eed6926e403663168da0a7c667a8d1351209fb663bc606893fddbe95d5567405"
+      "sha256": "000112d453771901a3203a5026262510320eb9b2a177e636865fe8a107d2a6ef"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1147,7 +1147,7 @@
       "look": "cards-1",
       "level": 0,
       "accentValue": "#7A3B2E",
-      "sha256": "77654da56d389c361ffcbd9748def3cdc8bc0edf9ec9e350ef15e80a50df303a"
+      "sha256": "e9ec0677c5365c1d037a18607d0da8e9014d835b6c5735903ec83b3267432ae2"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1161,7 +1161,7 @@
       "look": "cards-1",
       "level": 1,
       "accentValue": "#7A3B2E",
-      "sha256": "d7ef74ffd312abeb8b4c875be1f859ed29f0d723a60d592f1b71ea832a9b989d"
+      "sha256": "bcfe0bfa5dc8a84700675cce4577d04b2bda1e2f465eb1a431afa91d64e4d7c2"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1175,7 +1175,7 @@
       "look": "cards-1",
       "level": 2,
       "accentValue": "#7A3B2E",
-      "sha256": "0e5204a15adb961473be0eaf40e27bde026bc3f6da01cc7deae256e6d52399da"
+      "sha256": "d18687369c741c0dc96a8264c76c0f9e5fdc516c9ddf8bcb9b0e77af4588e594"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1189,7 +1189,7 @@
       "look": "cards-1",
       "level": 3,
       "accentValue": "#7A3B2E",
-      "sha256": "73ac34385f7f376de72fdf2afc9166e9baaa9c2dc98857793aaafc66e2173495"
+      "sha256": "a19c479e462a91f467585783bccb2e710a9c54e39ce1ddbb31fb9284ac96f4c0"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1203,7 +1203,7 @@
       "look": "framed-1",
       "level": 0,
       "accentValue": "#3F2E56",
-      "sha256": "b9c70cc37267dffa274925e5a5e78e6617cd80000f45a6bd8de9a860b5cd0d70"
+      "sha256": "bd49120762d7881d77c8872523f59bf42b9afc15cb6cab2165f1d86d6d5f4573"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1217,7 +1217,7 @@
       "look": "framed-1",
       "level": 1,
       "accentValue": "#3F2E56",
-      "sha256": "80b4322d7be2222f55ba632f53992b6bf70b3f9b23034d5790c940ddd4f968d6"
+      "sha256": "c352cb5f37b5194f26d0d8737498d4977a0dbaae1a7b294ea37d679c2526790f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1231,7 +1231,7 @@
       "look": "framed-1",
       "level": 2,
       "accentValue": "#3F2E56",
-      "sha256": "202f2903805d918cab177ec3c89ef0a1ec20868fba5132114cdcf61bcdfdb2be"
+      "sha256": "2979e854255d603b394c08452cbf79a9be3d8efbe692b9ce72d55d62295fe339"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1245,7 +1245,7 @@
       "look": "framed-1",
       "level": 3,
       "accentValue": "#3F2E56",
-      "sha256": "cbee42f60ea94d6659fc1dcc7e291f8f7d61706905a6444eb8d3284c337b868a"
+      "sha256": "7be16224a841a8f2793ea5f853757c7755ab2d11208ce1a5481e716fec472013"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1259,7 +1259,7 @@
       "look": "magazine-1",
       "level": 0,
       "accentValue": "#2B3A67",
-      "sha256": "fef8d647b31fdc4ebe14fa4f969b07415e3a521ab7968689d8375a793501b0b3"
+      "sha256": "99e0ca92b5d2525498b9d0689ddad795354600424f413362b4fa85d20b4ba5d7"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1273,7 +1273,7 @@
       "look": "magazine-1",
       "level": 1,
       "accentValue": "#2B3A67",
-      "sha256": "f491d61f64aeb990469f509b6f9c9c2254a6695c5e6eab72870ed740a350b33d"
+      "sha256": "da7bf4e4347d0e256ee5460f99d4ad2bc299775e97927dbecefe0679182d1f4b"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1287,7 +1287,7 @@
       "look": "magazine-1",
       "level": 2,
       "accentValue": "#2B3A67",
-      "sha256": "20d02493d0552e1b1c085ca2cd8b2d497ff7effdf91b5fd48600a3050336d6c7"
+      "sha256": "f84f1f778de4bb84454ab8aaa640d8872be4af2bf3bffbc2115dd3f5b241e19d"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1301,7 +1301,7 @@
       "look": "magazine-1",
       "level": 3,
       "accentValue": "#2B3A67",
-      "sha256": "4b05c70a572eeb2120aa955db1ecbdd670ffc05ba8df16043bcefb022489373f"
+      "sha256": "149009d662cff41420a491f3e8d715f575a73b4c8be6306f0ed676b3cd98a565"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1315,7 +1315,7 @@
       "look": "marker-1",
       "level": 0,
       "accentValue": "#4A2545",
-      "sha256": "d84c894e23380f8e6f32348f6e887b1f35ef8ffd3cfc1bc4d41f6a8589ec1a5b"
+      "sha256": "03b18dcdb7f6a28fe6f9250435b2967f0c6d647f18e29fb335830e734ff9aabf"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1329,7 +1329,7 @@
       "look": "marker-1",
       "level": 1,
       "accentValue": "#4A2545",
-      "sha256": "691b5b7c9bb1d810990fcdb283049d0a5313c7e1b9fbc8710c4a09e704a26e2c"
+      "sha256": "81b632bea3259fd364a93f8a9ce5a6d4bf742fcbe40852ca8eb261b4609504f4"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1343,7 +1343,7 @@
       "look": "marker-1",
       "level": 2,
       "accentValue": "#4A2545",
-      "sha256": "804b878fd02d3ffc56f0b756e86361de37e21e5e190716ceef8cd3b78f8bff30"
+      "sha256": "933e53b1300e33f5f3c2af8ff94d686075ceaa05a8cb20191f9c862c85336bb8"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1357,7 +1357,7 @@
       "look": "marker-1",
       "level": 3,
       "accentValue": "#4A2545",
-      "sha256": "83a23c7ad2599bca3844757ea89214b5ba7fb7d431e6f216e5fd42ea56a21720"
+      "sha256": "e8ea265274a2a6c020f46cd205c7043bb5118cec85b73f5d01f8dcc281d8bf8e"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1371,7 +1371,7 @@
       "look": "organised-1",
       "level": 0,
       "accentValue": "#14494A",
-      "sha256": "caa34456f56093754656123985255326e5cd24d87faca71adab6b4d0d9dcbafe"
+      "sha256": "4ed7aaa44ccd2b53a768fb337532409b419ae769f5707f02a152e62731cc695f"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1385,7 +1385,7 @@
       "look": "organised-1",
       "level": 1,
       "accentValue": "#14494A",
-      "sha256": "fa07e686163c8a2e0e4d473ee2de8ebc3891c9cb2a7ae7e3577a65d34cc9022b"
+      "sha256": "cde95a4164cbb9fb09dec1f54a28f0d975d87b2cdbcc1e430b1005ff316fc9b3"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1399,7 +1399,7 @@
       "look": "organised-1",
       "level": 2,
       "accentValue": "#14494A",
-      "sha256": "0dbe4bde465306b49bc6b36e243876262431369aa4f2b0aa967a26028a802e79"
+      "sha256": "5f30791b34c9da12463cb5d59083ff1eaabdbb4a73918b1899b9851c6bf4aa78"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1413,7 +1413,7 @@
       "look": "organised-1",
       "level": 3,
       "accentValue": "#14494A",
-      "sha256": "acc53bcc0c87b02115daef79922281d335ef59fd99c936caccb60be6885d360c"
+      "sha256": "ea357f8ea2eaebc692fcb30a7c558fda6cf46fe8c2e3a55001c905783283b9ad"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1427,7 +1427,7 @@
       "look": "sidebarcolour-1",
       "level": 0,
       "accentValue": "#1F4D3A",
-      "sha256": "63b300eadefa3fc2a6ae8cde4d45147d89a0b957284830aa0351b435a07b993a"
+      "sha256": "730ec80bf19fa59f2de90ec816343aeeaf6863f3bd91b4770c1f5f8718894a85"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1441,7 +1441,7 @@
       "look": "sidebarcolour-1",
       "level": 1,
       "accentValue": "#1F4D3A",
-      "sha256": "12b989972666bb9aca8fe86ba2b9b929b91a13900da6429467e75ac36ad042f4"
+      "sha256": "77790580e24c4fc8036f4b89fe263203f1ad66e483382d1cd9c8dab6496353ba"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1455,7 +1455,7 @@
       "look": "sidebarcolour-1",
       "level": 2,
       "accentValue": "#1F4D3A",
-      "sha256": "a2f69bec4ff7c53a0f7a7f1ebc57ac09c3f58f888def96a59911b6d50ef17b5d"
+      "sha256": "f384e5931322c46c2c53f601245089a72f735d836cb69f2dbbedfe51c7dec118"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1469,7 +1469,7 @@
       "look": "sidebarcolour-1",
       "level": 3,
       "accentValue": "#1F4D3A",
-      "sha256": "9ed50a11d8e18cdc79876153014e4728d7977eaf9046bc2e38efc8277be20914"
+      "sha256": "eb0fad2ae07dd5834c46014b9d2f1cf3b7a45a524e410c9a4d20e698535dcb80"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1483,7 +1483,7 @@
       "look": "tabular-1",
       "level": 0,
       "accentValue": "#232323",
-      "sha256": "305862a57b644574cb2642a89193ae16555073da911b4c1eaf95634dba217feb"
+      "sha256": "f5232ab2a1c00a2d287f0c09943b3b8c5427e4b026e04b21b637147fb424f912"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1497,7 +1497,7 @@
       "look": "tabular-1",
       "level": 1,
       "accentValue": "#232323",
-      "sha256": "b537b7adc8cfab8d474be50d448b4497fc057a238da9acbbcf71f194a9e92556"
+      "sha256": "cc3ffe7a192d09a41b1186699faad00d9c8bd23b87285eb2613b3de05b4b64a7"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1511,7 +1511,7 @@
       "look": "tabular-1",
       "level": 2,
       "accentValue": "#232323",
-      "sha256": "348cca8e1b49c2eceb6b091ad5a9f1248ca085dfcbf48d1166e3f3edc10f323f"
+      "sha256": "1a53ecd7a225498b050775ebac9c921d07c87ba13ca0edec367009de79f49087"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1525,7 +1525,7 @@
       "look": "tabular-1",
       "level": 3,
       "accentValue": "#232323",
-      "sha256": "ee4fb938a5d7acb1935bb1d57a1bed3d4adfd1cb9866df339c31738b0209464c"
+      "sha256": "2907ef4af53d667c3c383fde3b1764f4259a64d014229057e4f6d63dd5eee03c"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1539,7 +1539,7 @@
       "look": "twotone-1",
       "level": 0,
       "accentValue": "#5B2333",
-      "sha256": "be4c32cdcd89c45d29ab9781a78fa8732cfdd8c9c08139b4e0e58b8c215665be"
+      "sha256": "ae1681e9f942e4b5379e5719192e3d54d157a4c3138e9a6486471614650edde2"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1553,7 +1553,7 @@
       "look": "twotone-1",
       "level": 1,
       "accentValue": "#5B2333",
-      "sha256": "5604718ff2387bc696f642ebc2ee21fd96a6d52c5a085edfbb29d722b97cc2e8"
+      "sha256": "b2d18f50ea9c89a12e9abd22707ecacfe6b0b21fa2e55d416483e178a2028cd7"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1567,7 +1567,7 @@
       "look": "twotone-1",
       "level": 2,
       "accentValue": "#5B2333",
-      "sha256": "a4a9ed75c969f73ab04ca42c6bea355849365d53f862ed110668c49ce16373aa"
+      "sha256": "4505d4e663e60f907e978670a8f04faad218278e0bf0138d7e769ca469cbab37"
     },
     {
       "case": "engine-pdf/web/cases/02-en-experienced.resolved.json",
@@ -1581,7 +1581,7 @@
       "look": "twotone-1",
       "level": 3,
       "accentValue": "#5B2333",
-      "sha256": "f62f255a61b77a76c7304037a5734c3433280c76d85a9ed8edfc51ca58132c5d"
+      "sha256": "5ff225785fdfcd14208f38546954d2f01073ad7ae7e873550025e4e8028bd36b"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1594,7 +1594,7 @@
       "look": "sidebar-1",
       "level": 0,
       "fontSizeScale": 1.0,
-      "sha256": "109069d2ce176eff3ea898250b1ad8a7efc1ecd72ca396e50407b4e004618a2c"
+      "sha256": "fd8a44b928d9efd33a9c3d15e8a45db84ca8567bfc10bf13647500f7f69ff889"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1607,7 +1607,7 @@
       "look": "sidebar-1",
       "level": 3,
       "fontSizeScale": 1.0,
-      "sha256": "480246fb686b067649c0ceddd3614df3157480becd918d495b42b176c2e294d1"
+      "sha256": "0e8849e493719cde2e4e0280fe327eacd180a74145c3e5b19fc488f7e923dbfe"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1620,7 +1620,7 @@
       "look": "band-1",
       "level": 0,
       "fontSizeScale": 1.4,
-      "sha256": "75836aa9483e35e020201504fbb93066924d3d286ff652691f67a6188e9be9cb"
+      "sha256": "49dadb62297272e3355bd4ce15f9b317940e8ef1913c9104661fe305c83f84ec"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1633,7 +1633,7 @@
       "look": "band-1",
       "level": 3,
       "fontSizeScale": 1.0,
-      "sha256": "34349a0a93cf9b94041e795854369ef7161dffe303df2e53e180d21ff303e8b3"
+      "sha256": "7e9c8d6d18003251f390a6697c4bc0e11d246b0c4bdf1de1dc045c6695a503dc"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1646,7 +1646,7 @@
       "look": "creative-1",
       "level": 0,
       "fontSizeScale": 1.0,
-      "sha256": "c0f52f3b1b494de3db84a004cb555fc950f231578bfec3cbb1b8b79d8279afc3"
+      "sha256": "2feda3f6b3f2e2a63f15a22ceac37730f91d568d53043ecda8987d4d4038fab3"
     },
     {
       "case": "engine-pdf/web/cases/06-ar-multi-page.resolved.json",
@@ -1659,7 +1659,7 @@
       "look": "creative-1",
       "level": 3,
       "fontSizeScale": 1.0,
-      "sha256": "d62d42bcdec6bbaa2e015dfb70c00fb99838cf907ee115a0838b76021fb90c4e"
+      "sha256": "63b23af17bd19aedd41667bd6a803678415308195477156863e88b0e1dc19c55"
     }
   ]
 }

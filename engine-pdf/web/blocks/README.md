@@ -12,7 +12,7 @@ block branches can be measured instead of assumed. Each file is the object alone
 | `stress/` | 6 | case `06-ar-multi-page`, A4, **RTL**, margins `normal`, accent `#141414`; looks `sidebar-1`, `band-1`, `creative-1` at levels 0 and 3, and `band-1` at level 0 with `fontSizeScale` 1.4 |
 
 `MANIFEST.json` lists every file with its sha256, its inputs and the template sha256 the blocks were built against
-(`fe61c11aed0a`). `gen.py` wrote all of it.
+(`44cfd87af537`). `gen.py` wrote all of it.
 
 ## Footer, and why every block says false
 
@@ -22,7 +22,12 @@ block branches can be measured instead of assumed. Each file is the object alone
 The footer strip is a render-time input, not a stored one. `engine.mjs` compiles a case with `foot=0`, counts the pages,
 and recompiles with `foot=1` only when there is more than one page. The template adds the 4 mm footer allowance from that
 input (`mbot = block + 4mm if foot == 1`), and the block stores the bottom margin without it (`13.2mm` for clean-1). So a
-block is correct for both passes and neither pass needs a different block. The same is true on the native side.
+block is correct for both passes and neither pass needs a different block.
+
+This is what the fork lane caught on 2026-12-05: the first block-reading template took `foot` from `rb.inputs.footer`
+instead of the engine input, so 6 of 6 stress renders (case 06-ar-multi-page) kept the one-page bottom margin and drew
+the footer 11.3pt lower on every page. Fixed in the template at `44cfd87af537`: `foot` now always comes from
+`sys.inputs`, and `inputs.footer` is a record of what the document was when it was stored, read by nothing.
 
 ## Accent, and why the base set is #141414 everywhere
 

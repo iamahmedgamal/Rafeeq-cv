@@ -22,7 +22,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 TEMPLATE = os.path.join(ROOT, "android/app/src/main/assets/pdf/template.typ")
 TOKENS = os.path.join(ROOT, "android/app/src/main/assets/contract/tokens.json")
 PAGE_MM = {"A4": (210.0, 297.0), "Letter": (215.9, 279.4)}
-TEMPLATE_HASH = "fe61c11aed0a"
 
 ROW = re.compile(r'^\s*"([a-z0-9-]+)":\s*\((.*)\),\s*$')
 
@@ -141,6 +140,7 @@ def compress(l, level):
 
 def build(text, look_id, margins_key="normal", level=0, footer=False, direction="ltr", scale=1.0,
           accent="#141414", page="A4"):
+    template_hash = hashlib.sha256(text.encode()).hexdigest()[:12]
     t = parse(text)
     if t is None or look_id not in t["looks"]:
         return None
@@ -170,7 +170,7 @@ def build(text, look_id, margins_key="normal", level=0, footer=False, direction=
         "schema": 1,
         "fitLevel": level,
         "templateId": look_id,
-        "templateHash": TEMPLATE_HASH,
+        "templateHash": template_hash,
         "page": {"width": fmt(w) + "mm", "height": fmt(h) + "mm"},
         "size": {
             "name": {"ltr": l["name"][0], "rtl": l["name"][1]},
@@ -335,7 +335,7 @@ def main():
     manifest = {
         "template": "android/app/src/main/assets/pdf/template.typ",
         "templateSha256": hashlib.sha256(text.encode()).hexdigest(),
-        "templateHashInBlocks": TEMPLATE_HASH,
+        "templateHashInBlocks": hashlib.sha256(text.encode()).hexdigest()[:12],
         "generatedBy": "engine-pdf/web/blocks/gen.py, a transcription of cv.core.RenderSnapshot.build",
         "sets": {},
         "blocks": [],

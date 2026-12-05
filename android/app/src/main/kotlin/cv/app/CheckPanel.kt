@@ -49,6 +49,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
     var job by remember(cvId) { mutableStateOf("") }          // never persisted
     var dismissed by remember(cvId) { mutableStateOf(setOf<String>()) }
     var expanded by remember(cvId) { mutableStateOf(false) }
+    var openGroup by remember(cvId) { mutableStateOf<String?>(null) }
     var res by remember { mutableStateOf<Pair<FindingsResult, Map<String, String>>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember(cvId) { mutableStateOf(0) }
@@ -173,21 +174,43 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
 
         val shown = r.findings.filter { it.id !in dismissed }.sortedBy { rank(it.severity) }
         if (shown.isEmpty()) Text(env.t("ui.check.empty"), style = MaterialTheme.typography.titleMedium)
-        val visible = if (expanded) shown else shown.take(3)
-        for (f in visible) SectionCard {
-            // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
-            findingSubject(f.path)?.let { RowTitle(it) }
-            val raw = vm.strings.find(env.lang, f.messageKey)
-            val params = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
-            Text(if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *params))
-            res?.second?.get(f.id)?.let { Muted(env.t("ui.check.fix") + ": " + it) }
-            TextButton({ dismissed = dismissed + f.id }, Modifier.then(minTouch())) { Text(env.t("ui.check.dismiss")) }
+        // One card per problem, not per occurrence. Eighteen findings were three problems said six times each, and a
+        // screen of identical cards reads as noise. Findings that say the same thing and want the same fix are one
+        // card carrying the count, and the card opens to the places it was found in.
+        val groups = shown.groupBy { f -> f.messageKey + "\u0000" + (res?.second?.get(f.id) ?: "") }.values.toList()
+        val visible = if (expanded) groups else groups.take(3)
+        for (g in visible) {
+            val f = g.first()
+            SectionCard {
+                // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
+                findingSubject(f.path)?.let { RowTitle(it) }
+                val raw = vm.strings.find(env.lang, f.messageKey)
+                val params = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
+                Text(if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *params))
+                if (g.size > 1) Muted(env.t("ui.check.occurs", g.size))
+                res?.second?.get(f.id)?.let { Muted(env.t("ui.check.fix") + ": " + it) }
+                if (g.size > 1) {
+                    TextButton(
+                        { openGroup = if (openGroup == f.id) null else f.id },
+                        Modifier.then(minTouch()),
+                    ) { Text(if (openGroup == f.id) env.t("ui.check.placesHide") else env.t("ui.check.places", g.size)) }
+                    if (openGroup == f.id) {
+                        for (x in g) {
+                            ClickRow({ onOpenField(x.path) }) {
+                                Text(pathLabel(x.path), Modifier.weight(1f))
+                                Chevron()
+                            }
+                        }
+                    }
+                }
+                TextButton({ dismissed = dismissed + g.map { it.id } }, Modifier.then(minTouch())) { Text(env.t("ui.check.dismiss")) }
+            }
         }
-        if (shown.size > 3) {
+        if (groups.size > 3) {
             if (expanded) {
                 TextButton({ expanded = false }, Modifier.then(minTouch())) { Text(env.t("ui.check.showLess")) }
             } else {
-                TextButton({ expanded = true }, Modifier.then(minTouch())) { Text(env.t("ui.check.showAll", shown.size)) }
+                TextButton({ expanded = true }, Modifier.then(minTouch())) { Text(env.t("ui.check.showAll", groups.size)) }
             }
         }
         }

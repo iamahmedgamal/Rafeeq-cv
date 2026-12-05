@@ -227,7 +227,7 @@ private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
         item {
             SectionCard {
                 RowTitle(env.t("ui.profile.personal"))
-                Muted(env.t("ui.cv.eyeHint"))
+                Muted(env.t("ui.cv.includeHint"))
                 val p = doc.profile.personal
                 val present = mapOf(
                     "email" to (p.email != null), "phone" to (p.phone != null), "city" to (p.city != null), "country" to (p.country != null),

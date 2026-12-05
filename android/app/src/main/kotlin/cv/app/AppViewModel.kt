@@ -195,7 +195,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Apply an edit: state updates at once, disk write is debounced (autosave), a version snapshot is taken at most every 2 minutes per CV. */
     fun edit(changedCv: String? = null, f: (CvDocument) -> CvDocument) {
-        val next = f(_doc.value)
+        val before = _doc.value
+        val next = f(before)
         val now = System.currentTimeMillis()
         if (now - lastEditAt > 1200) undo.push(next) else undo.replaceCurrent(next)
         lastEditAt = now; undoFlags()
@@ -203,6 +204,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (changedCv != null) dirtyCvs.add(changedCv)
         writeDraft(next)
         scheduleSave()
+        // A style change is one gesture and one undo step, but it also changes what the document renders with, so the block
+        // it invalidates is rewritten here without a second undo step. Without this, a document that already has a block
+        // keeps its old margins, accent, size, page or direction, and the moment the template reads the block the control
+        // stops moving the page with nothing on screen to explain it.
+        if (changedCv != null) restyleBlock(before, next, changedCv)
+    }
+
+    /** The document values a render block is derived from, apart from the fit level, which the measurement owns. */
+    private fun blockInputs(cv: CvView): List<Any?> = listOf(
+        cv.templateId, cv.page, cv.locale,
+        cv.style?.get("margins"), cv.style?.get("accent"), cv.style?.get("fontSizeScale"),
+    )
+
+    /**
+     * Rewrite the block after an edit that changed what it is derived from, at the level it already records, without an
+     * undo step (same shape as the fit-level rewrite in [measure]). A document with no block is left alone: the template
+     * is its fallback and stays so.
+     */
+    private fun restyleBlock(before: CvDocument, after: CvDocument, cvId: String) {
+        val b = before.cvs.firstOrNull { it.id == cvId } ?: return
+        val a = after.cvs.firstOrNull { it.id == cvId } ?: return
+        if (a.render == null || blockInputs(b) == blockInputs(a)) return
+        val block = snapshotFor(a, RenderSnapshot.levelOf(a.render) ?: 0) ?: return
+        if (block == a.render) return
+        val updated = _doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it })
+        // the block belongs to the same gesture, so undo and redo carry the document and its block together: no second step,
+        // and a redo can never bring back a document whose block no longer matches its style
+        undo.replaceCurrent(updated)
+        writeWithoutUndo(updated, cvId)
     }
 
     /** A write that is not a user edit (the render snapshot follows the measurement), so it must not add an undo step. */

@@ -2,3 +2,7 @@ build/
 .gradle/
 local.properties
 *.apk
+keystore/
+signing.properties
+*.jks
+*.log

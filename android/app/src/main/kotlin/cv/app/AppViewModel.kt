@@ -116,7 +116,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val cv = _doc.value.cvs.firstOrNull { it.id == cvId }
                 if (cv != null && RenderSnapshot.levelOf(cv.render) != state.fitLevel) {
                     val block = snapshotFor(cv, state.fitLevel)
-                    if (block != null) writeWithoutUndo(_doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it }), cvId)
+                    if (block != null) {
+                        writeWithoutUndo(_doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it }), cvId)
+                        // Writing the block changed the document, so the key this measurement was made under is already
+                        // stale: without this line the second call site (the hidden page counter asking about the same
+                        // edit) sees a different key and compiles the document a second time. MeasureTest measured it.
+                        measureKey[cvId] = try { "$on|" + resolved(cvId).hashCode() } catch (t: Throwable) { key }
+                    }
                 }
             }
         }

@@ -69,4 +69,7 @@ tasks.withType<Test>().configureEach {
     (project.findProperty("nativeSoDir") as String?)?.let { systemProperty("java.library.path", it) }
     (project.findProperty("contractsDir") as String?)?.let { systemProperty("contractsDir", it) }
     (project.findProperty("importFixturesDir") as String?)?.let { systemProperty("importFixturesDir", it) }
+    // A failure has to say what it expected, not just where it threw: without this a failing assertEquals prints only
+    // the class and the line, which is not enough to tell a regression from a test that was never true.
+    testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

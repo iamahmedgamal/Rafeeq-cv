@@ -1,4 +1,5 @@
 # Template spec v1.0.0
+> **Superseded (2026-12-05) for rail contact lines:** the rail contact-line rules in the sidebar section below are superseded by `docs/RAIL_CONTACT_CLIP_SPEC_2026-12-05.md`. That spec cancels the widest-prefix break for rail contact lines (each contact is one line, clipped visually at the column edge) and the "the rail is never clipped" reading for contact lines. Everything else in this document stands.
 A template is data plus layout rules over the resolved CV. Both engines implement the same spec. Not pixel-identical across engines; identical in content, order, pagination rules and extracted text.
 ## Manifest (`templates/<id>.json`, owned by lane G)
 `{ id, name{locale:text}, columns: 1, supports:{photo, sections[], fieldRoles[]}, header:{layout:"stacked"|"photo-side"}, sectionTitle:{style:"rule"|"caps"|"bar"}, defaults:{accent, margins, fontSizeScale}, atsSafe: true }`

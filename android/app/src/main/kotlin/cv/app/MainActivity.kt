@@ -17,7 +17,13 @@ class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Engines.pdf = app.cv.pdf.PdfBootstrap.create(this)
+        // The engine is loaded once here. If the native library cannot load on this device, the app must still open:
+        // every engine call site reads the placeholder as "engine unavailable" and says so, instead of dying at launch.
+        Engines.pdf = try {
+            app.cv.pdf.PdfBootstrap.create(this)
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) {
+            app.cv.pdf.UnavailablePdfEngine("engine load failed: " + (t.message ?: t.javaClass.simpleName))
+        }
         val fonts = AppFonts(this)
         setContent {
             val lang by vm.uiLang.collectAsState()

@@ -10,7 +10,9 @@ t('intact bundle', { CV_FONTS_DIR: mk() }, false);
 t('CV_FONTS_DIR set to a missing directory', { CV_FONTS_DIR: '/nonexistent/fonts-pdf' }, true);
 { // engine extracted without any font bundle beside it (what lane H did)
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-')); fs.mkdirSync(path.join(d, 'a/b'), { recursive: true }); const w = path.join(d, 'a/b');
-  for (const f of ['engine.mjs', 'template.typ', 'template.typ.sha256']) fs.copyFileSync(path.join(here, f), path.join(w, f)); fs.symlinkSync(path.join(here, 'node_modules'), path.join(w, 'node_modules'));
+  // engine.mjs imports project.mjs, so the engine's own modules travel with it: this scenario removes the font bundle
+  // and nothing else, otherwise a missing module would be reported as the refusal and the test would pass for the wrong reason.
+  for (const f of ['engine.mjs', 'project.mjs', 'template.typ', 'template.typ.sha256']) fs.copyFileSync(path.join(here, f), path.join(w, f)); fs.symlinkSync(path.join(here, 'node_modules'), path.join(w, 'node_modules'));
   const o = spawnSync('node', ['-e', `import('${w}/engine.mjs').then(async m=>{await m.renderPdf(JSON.parse(process.env.R));process.stdout.write('PDF')}).catch(e=>{console.error(e.name+': '+e.message);process.exit(3)})`], { env: { ...process.env, CV_FONTS_DIR: '', R: JSON.stringify(r) }, encoding: 'utf8' });
   const ok = o.status !== 0 && /FontBundleError/.test(o.stderr) && !/PDF/.test(o.stdout); console.log(ok ? 'ok  ' : 'FAIL', 'no bundle beside the engine (must refuse)', o.stderr.split('\n')[0].slice(0, 110)); if (!ok) bad++; }
 t('one font file missing', { CV_FONTS_DIR: mk(d => fs.rmSync(path.join(d, 'fonts-pdf', 'NotoEmoji-Regular.ttf'))) }, true);

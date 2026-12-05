@@ -14,3 +14,4 @@ node_modules/
 !engine-pdf/web/fonts-pdf/*.ttf
 
 dist/
+engine-pdf/web/cvrender-nat

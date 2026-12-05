@@ -48,6 +48,14 @@ jobs:
         working-directory: android
         run: gradle :core:test -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
 
+      # The two fit implementations, diffed over a shared table. engine.mjs cannot be imported in a bare node process
+      # (it loads typst at import time), so choosefit-js.mjs extracts its own chooseFit from the source text.
+      - name: Fit selection parity, engine.mjs against the Kotlin port
+        run: |
+          node engine-pdf/web/choosefit-js.mjs > /tmp/js-fit.txt
+          diff -u /tmp/js-fit.txt android/core/build/fit-parity/kotlin.txt
+          echo "fit parity: $(wc -l < /tmp/js-fit.txt) cases, engine.mjs chooseFit and the Kotlin port identical" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Say what this run did not cover
         if: always()
         run: |

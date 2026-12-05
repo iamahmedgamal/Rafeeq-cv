@@ -82,6 +82,18 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
      */
     fun findingSubject(p: String): String? {
         val cv = doc.cvs.firstOrNull { it.id == cvId }
+        // Most findings point inside a section rather than at one ("...experience.exp1.bullets.b2"), so the section is
+        // found by the kind token in the path. Without this the card stayed unnamed for every repeated-word and
+        // first-person finding, which is most of them.
+        val kinds = listOf(
+            "summary", "experience", "education", "skills", "languages", "certifications", "projects",
+            "courses", "volunteer", "awards", "references", "personal",
+        )
+        val kind = kinds.firstOrNull { p == it || p.contains(".$it.") || p.endsWith(".$it") }
+        if (kind != null) {
+            cv?.sections?.firstOrNull { it.kind == kind }?.titleOverride?.get(locale)?.takeIf { it.isNotBlank() }?.let { return it }
+            vm.strings.find(env.lang, "section.$kind")?.let { return it }
+        }
         val secId = p.substringAfter(".sections.", "").takeIf { it.isNotEmpty() && !it.contains('.') }
         if (secId != null && cv != null) {
             val sec = cv.sections.firstOrNull { it.id == secId }

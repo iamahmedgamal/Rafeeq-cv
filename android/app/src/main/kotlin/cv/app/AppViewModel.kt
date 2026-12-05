@@ -1,0 +1,244 @@
+package cv.app
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cv.core.Backup
+import cv.core.CoverLetter
+import cv.core.CoverLetters
+import cv.core.CvDocument
+import cv.core.CvVersion
+import cv.core.Edit
+import cv.core.HistoryCodec
+import cv.core.NamedSnapshot
+import cv.core.TrashedCv
+import cv.core.UndoStack
+import cv.core.Looks
+import cv.core.Resolver
+import cv.core.ResolvedCv
+import cv.core.SchemaInfo
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class SaveState { IDLE, SAVING, SAVED, FAILED }
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val strings = UiStrings(app)
+    private val tokensJson = app.assets.open("contract/tokens.json").bufferedReader().use { it.readText() }
+    val tokens: Tokens = Tokens.parse(tokensJson)
+    val settings = Settings.of(app)
+    private val root = File(app.filesDir, "cv")
+    val store = FileCvStore(root)
+    private val coverStore = CoverLetterStore(root)
+    val photos = PhotoStore(File(root, "photos"))
+
+    private val _doc = MutableStateFlow(store.load() ?: Edit.emptyDocument("ar", strings.get(settings.uiLang, "ui.home.firstCvName")))
+    val doc: StateFlow<CvDocument> = _doc.asStateFlow()
+    private val _save = MutableStateFlow(SaveState.IDLE)
+    val saveState: StateFlow<SaveState> = _save.asStateFlow()
+    private val _covers = MutableStateFlow(coverStore.load())
+    val covers: StateFlow<List<CoverLetter>> = _covers.asStateFlow()
+    private val _uiLang = MutableStateFlow(settings.uiLang)
+    val uiLang: StateFlow<String> = _uiLang.asStateFlow()
+    private val _theme = MutableStateFlow(settings.theme)
+    val theme: StateFlow<String> = _theme.asStateFlow()
+    /** CVs for which the user turned on "fit to one page". In memory only; the export uses it. */
+    private val _fitOn = MutableStateFlow<Set<String>>(emptySet())
+    val fitOn: StateFlow<Set<String>> = _fitOn.asStateFlow()
+    fun setFit(cvId: String, on: Boolean) { _fitOn.value = if (on) _fitOn.value + cvId else _fitOn.value - cvId }
+
+    /** Last measured page count per CV (set by the preview's fit measurement), used by the Check mode PAGE_COUNT rule. */
+    private val _pages = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val pages: StateFlow<Map<String, Int>> = _pages.asStateFlow()
+    fun setPages(cvId: String, n: Int) { if (_pages.value[cvId] != n) _pages.value = _pages.value + (cvId to n) }
+
+    private val _versionsTick = MutableStateFlow(0)
+    val versionsTick: StateFlow<Int> = _versionsTick.asStateFlow()
+
+    private var saveJob: Job? = null
+    private val lastSnapshot = HashMap<String, Long>()
+    private val dirtyCvs = LinkedHashSet<String>()
+
+    // ---- undo/redo (200 steps), typing within 1.2 s stays one step
+    private val undo = UndoStack(_doc.value)
+    private var lastEditAt = 0L
+    private val _undoTick = MutableStateFlow(0)
+    val canUndo: StateFlow<Boolean> get() = _canUndo.asStateFlow()
+    private val _canUndo = MutableStateFlow(false)
+    private val _canRedo = MutableStateFlow(false)
+    val canRedo: StateFlow<Boolean> = _canRedo.asStateFlow()
+    private fun undoFlags() { _canUndo.value = undo.canUndo; _canRedo.value = undo.canRedo }
+    fun undoEdit() { if (!undo.canUndo) return; applyHistory(undo.undo()) }
+    fun redoEdit() { if (!undo.canRedo) return; applyHistory(undo.redo()) }
+    private fun applyHistory(d: CvDocument) {
+        _doc.value = d; lastEditAt = 0L; undoFlags()
+        d.cvs.forEach { dirtyCvs.add(it.id) }
+        scheduleSave()
+    }
+
+    // ---- crash recovery: the latest state is also written at once to draft.json; the debounced save removes it
+    private fun writeDraft(d: CvDocument) { viewModelScope.launch(Dispatchers.IO) { try { cv.core.Draft.write(root, d) } catch (_: Exception) {} } }
+
+    // ---- trash (30 days) and named snapshots, app-only files
+    private val trashFile = File(root, "trash.json")
+    private val snapFile = File(root, "snapshots.json")
+    private val _trash = MutableStateFlow(try { if (trashFile.exists()) HistoryCodec.purge(HistoryCodec.decodeTrash(trashFile.readText()), System.currentTimeMillis()) else emptyList() } catch (_: Exception) { emptyList() })
+    val trash: StateFlow<List<TrashedCv>> = _trash.asStateFlow()
+    private val _snaps = MutableStateFlow(try { if (snapFile.exists()) HistoryCodec.decodeSnapshots(snapFile.readText()) else emptyList() } catch (_: Exception) { emptyList() })
+    val snapshots: StateFlow<List<NamedSnapshot>> = _snaps.asStateFlow()
+    private fun persistTrash() { val l = _trash.value; viewModelScope.launch(Dispatchers.IO) { atomicWrite(trashFile, HistoryCodec.encodeTrash(l)) } }
+    private fun persistSnaps() { val l = _snaps.value; viewModelScope.launch(Dispatchers.IO) { atomicWrite(snapFile, HistoryCodec.encodeSnapshots(l)) } }
+
+    fun deleteCv(cvId: String) {
+        val cv = _doc.value.cvs.firstOrNull { it.id == cvId } ?: return
+        if (_doc.value.cvs.size <= 1) return
+        _trash.value = HistoryCodec.purge(_trash.value, System.currentTimeMillis()) + TrashedCv(cvId, System.currentTimeMillis(), cv)
+        persistTrash()
+        edit(null) { Edit.deleteCv(it, cvId) }
+    }
+    fun restoreFromTrash(cvId: String) {
+        val e = HistoryCodec.purge(_trash.value, System.currentTimeMillis()).firstOrNull { it.id == cvId } ?: return
+        _trash.value = _trash.value.filter { it.id != cvId }; persistTrash()
+        edit(cvId) { d -> d.copy(cvs = d.cvs.filter { it.id != e.cv.id } + e.cv) }
+    }
+    fun takeSnapshot(cvId: String, name: String) {
+        val cv = _doc.value.cvs.firstOrNull { it.id == cvId } ?: return
+        val now = System.currentTimeMillis()
+        _snaps.value = (_snaps.value + NamedSnapshot(now, cvId, name.trim(), now, cv)); persistSnaps()
+    }
+    fun restoreSnapshot(id: Long) {
+        val s = _snaps.value.firstOrNull { it.id == id } ?: return
+        edit(s.cvId) { d -> if (d.cvs.any { it.id == s.cvId }) d.copy(cvs = d.cvs.map { if (it.id == s.cvId) s.cv else it }) else d.copy(cvs = d.cvs + s.cv) }
+    }
+    fun deleteSnapshot(id: Long) { _snaps.value = _snaps.value.filter { it.id != id }; persistSnaps() }
+
+    init {
+        // recover an unsaved draft left by a crash or kill within the autosave debounce
+        cv.core.Draft.recover(root, store.load())?.let { _doc.value = it; store.save(it, null) }
+        if (store.load() == null) store.save(_doc.value)
+    }
+
+    fun t(key: String, vararg args: Any) = strings.get(_uiLang.value, key, *args)
+    fun dirOf(code: String) = strings.locales.firstOrNull { it.code == code }?.dir ?: "ltr"
+
+    /** Apply an edit: state updates at once, disk write is debounced (autosave), a version snapshot is taken at most every 2 minutes per CV. */
+    fun edit(changedCv: String? = null, f: (CvDocument) -> CvDocument) {
+        val next = f(_doc.value)
+        val now = System.currentTimeMillis()
+        if (now - lastEditAt > 1200) undo.push(next) else undo.replaceCurrent(next)
+        lastEditAt = now; undoFlags()
+        _doc.value = next
+        if (changedCv != null) dirtyCvs.add(changedCv)
+        writeDraft(next)
+        scheduleSave()
+    }
+
+    private fun scheduleSave() {
+        _save.value = SaveState.SAVING
+        saveJob?.cancel()
+        saveJob = viewModelScope.launch {
+            delay(400)
+            flushNow()
+        }
+    }
+
+    private suspend fun flushNow() {
+        val snapshot = _doc.value
+        val now = System.currentTimeMillis()
+        val due = dirtyCvs.filter { now - (lastSnapshot[it] ?: 0L) > 120_000 }
+        try {
+            withContext(Dispatchers.IO) { store.save(snapshot, null); due.forEach { store.save(snapshot, it) } }
+            due.forEach { lastSnapshot[it] = now; dirtyCvs.remove(it) }
+            if (due.isNotEmpty()) _versionsTick.value++
+            if (snapshot == _doc.value) cv.core.Draft.clear(root)
+            _save.value = SaveState.SAVED
+        } catch (e: Exception) { _save.value = SaveState.FAILED }
+    }
+
+    /** Force a version snapshot (called when leaving the editor). */
+    fun snapshotNow(cvId: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { store.save(_doc.value, cvId) }
+            lastSnapshot[cvId] = System.currentTimeMillis(); dirtyCvs.remove(cvId); _versionsTick.value++
+        }
+    }
+
+    fun versions(cvId: String): List<CvVersion> = store.versions(cvId)
+    fun restoreVersion(cvId: String, id: Long) {
+        val d = store.restore(cvId, id) ?: return
+        undo.push(d); undoFlags(); lastEditAt = 0L
+        _doc.value = d; _versionsTick.value++; _save.value = SaveState.SAVED
+    }
+
+    /** Lane F suggestions, loaded lazily per domain from assets/dict. Arabic entries show only while SHOW_UNREVIEWED is true (local builds). */
+    val dictionary: cv.core.Dictionary by lazy {
+        val am = getApplication<Application>().assets
+        cv.core.Dictionary({ d -> try { am.open("dict/$d.json").bufferedReader(Charsets.UTF_8).use { it.readText() } } catch (e: Exception) { null } }, SHOW_UNREVIEWED)
+    }
+    private val assist: cv.core.assist.Assist by lazy {
+        val am = getApplication<Application>().assets
+        cv.core.assist.Assist(cv.core.assist.AssistData { n -> am.open("assist/$n").bufferedReader(Charsets.UTF_8).use { it.readText() } })
+    }
+    private fun docJson(d: CvDocument) = cv.core.Codec.json.encodeToJsonElement(CvDocument.serializer(), d) as kotlinx.serialization.json.JsonObject
+    /** Local checks for one CV (lane K engine). [jobText] is used for this call only and is never stored. */
+    fun runChecks(cvId: String, jobText: String?): Pair<cv.core.assist.FindingsResult, Map<String, String>> {
+        val d = docJson(_doc.value)
+        val r = assist.runChecks(d, cvId, _pages.value[cvId], jobText)
+        return r to r.findings.mapNotNull { f -> assist.lineText(d, cvId, f.path)?.let { f.id to it } }.toMap()
+    }
+
+    fun resolved(cvId: String): ResolvedCv =
+        Resolver.resolve(_doc.value, cvId, strings.locales, strings.catalogs, templateColours = tokens.templateColours)
+
+    /** Looks the bundled engine template declares, in declaration order. The picker grows when the template does. */
+    val looks: List<String> by lazy {
+        Looks.declared(getApplication<Application>().assets.open("pdf/template.typ").bufferedReader().use { it.readText() })
+            .ifEmpty { SchemaInfo.templates }
+    }
+
+    /** The same looks grouped by family (tokens.templates), families in template declaration order. */
+    val lookFamilies: List<Pair<String, List<String>>> by lazy {
+        Looks.families(getApplication<Application>().assets.open("pdf/template.typ").bufferedReader().use { it.readText() }, tokensJson)
+    }
+
+    /** Resolve [cvId] as it would render in [templateId] (look picker thumbnails). The user's own style picks carry
+     *  over; with no accent pick the look's own signature colour applies (contract 1.0.55). Nothing is persisted. */
+    fun resolvedAs(cvId: String, templateId: String): ResolvedCv {
+        val d = _doc.value
+        val patched = d.copy(cvs = d.cvs.map { if (it.id == cvId) it.copy(templateId = templateId) else it })
+        return Resolver.resolve(patched, cvId, strings.locales, strings.catalogs, templateColours = tokens.templateColours)
+    }
+
+    fun setUiLang(code: String) { settings.uiLang = code; _uiLang.value = code }
+    fun setTheme(v: String) { settings.theme = v; _theme.value = v }
+
+    // ---- cover letters
+    fun addCover(title: String, locale: String): String {
+        val (l, id) = CoverLetters.add(_covers.value, title, locale, System.currentTimeMillis())
+        _covers.value = l; persistCovers(); return id
+    }
+    fun updateCover(id: String, f: (CoverLetter) -> CoverLetter) {
+        _covers.value = CoverLetters.update(_covers.value, id, System.currentTimeMillis(), f); persistCovers()
+    }
+    fun deleteCover(id: String) { _covers.value = CoverLetters.delete(_covers.value, id); persistCovers() }
+    private fun persistCovers() { val l = _covers.value; viewModelScope.launch(Dispatchers.IO) { coverStore.save(l) } }
+
+    // ---- backup
+    fun backupText(): String = Backup.export(_doc.value, store.allVersions(), System.currentTimeMillis())
+
+    /** Returns null on success or the backup error code (not_a_backup | newer_version | corrupt). */
+    fun restoreBackup(text: String): String? = try {
+        val (d, v) = Backup.import(text)
+        _doc.value = d; store.save(d, null); store.replaceVersions(v); _versionsTick.value++; _save.value = SaveState.SAVED; null
+    } catch (e: Backup.BackupException) { e.message ?: "corrupt" }
+}
+
+/** Local builds only. Release for users stays false until Ahmed has reviewed the Arabic entries. */
+const val SHOW_UNREVIEWED = true

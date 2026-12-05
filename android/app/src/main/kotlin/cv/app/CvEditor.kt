@@ -1,0 +1,321 @@
+package cv.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import cv.core.CvDocument
+import cv.core.CvView
+import cv.core.Edit
+import cv.core.FieldType
+import cv.core.SchemaInfo
+import cv.core.Visibility
+import kotlinx.serialization.json.JsonPrimitive
+
+@Composable
+fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: () -> Unit) {
+    val env = LocalEnv.current
+    val doc by vm.doc.collectAsState()
+    val save by vm.saveState.collectAsState()
+    val cv = doc.cvs.firstOrNull { it.id == cvId }
+    if (cv == null) { back(); return }
+    var tab by remember { mutableStateOf(0) }
+    var showPreview by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    DisposableEffect(cvId) { onDispose { vm.snapshotNow(cvId) } }
+    Page(cv.name, back, actions = {
+        val canUndo by vm.canUndo.collectAsState(); val canRedo by vm.canRedo.collectAsState()
+        AppIconButton(AppIcons.Undo, env.t("ui.editor.undo"), { if (canUndo) vm.undoEdit() }, enabled = canUndo)
+        AppIconButton(AppIcons.Redo, env.t("ui.editor.redo"), { if (canRedo) vm.redoEdit() }, enabled = canRedo)
+        SaveBadge(save)
+        AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
+        Box {
+            AppIconButton(AppIcons.Down, env.t("ui.common.more"), { menu = true })
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text(env.t("ui.versions.title")) }, onClick = { menu = false; go(Screen.Versions(cvId)) })
+                DropdownMenuItem(text = { Text(env.t("ui.snapshots.title")) }, onClick = { menu = false; go(Screen.Snapshots(cvId)) })
+            }
+        }
+    }) { pad ->
+        Column(Modifier.padding(pad)) {
+            val pages by vm.pages.collectAsState()
+            TabRow(tab) {
+                listOf("ui.mode.write", "ui.mode.design", "ui.mode.check").forEachIndexed { i, k ->
+                    // same FitTitle as the app bar: shrink to the 0.7 floor, then a second line, never a mid-word break
+                    Tab(tab == i, { tab = i }, Modifier.minTouch(), text = {
+                        FitTitle(env.t(k), style = MaterialTheme.typography.titleSmall, heading = false)
+                    })
+                }
+            }
+            Row(Modifier.padding(horizontal = env.tokens.space("s3").dp), verticalAlignment = Alignment.CenterVertically) {
+                if (tab != 2) ChipRow(listOf("p" to env.t("ui.edit.preview")), if (showPreview) "p" else null) { showPreview = !showPreview }
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                // live page counter: updates whenever the preview/fit measure reports a new page count
+                Text(pages[cvId]?.let { env.t("ui.prev.pages", it) } ?: "", style = MaterialTheme.typography.labelLarge)
+            }
+            if (tab != 2 && !showPreview) PageMeasure(vm, cvId)
+            val previewPane: @Composable () -> Unit = {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalEnv.current.tokens.space("s3").dp)) {
+                    FitPanel(vm, cvId)
+                    CvPreview(vm.resolved(cvId))
+                    val w = vm.resolved(cvId).warnings
+                    if (w.isNotEmpty()) Muted(env.t("ui.cv.warnings", w.size), Modifier.padding(top = 8.dp))
+                }
+            }
+            when (tab) {
+                0 -> if (showPreview) previewPane() else ContentTab(vm, cv, doc)
+                1 -> if (showPreview) previewPane() else DesignTab(vm, cv)
+                else -> CheckPanel(vm, cvId, { go(Screen.Ats(cvId)) })
+            }
+        }
+    }
+}
+
+@Composable private fun Modifier.minTouch(): Modifier = this.then(cv.app.minTouch())
+
+/** Look picker: the looks the bundled template declares (AppViewModel.lookFamilies), grouped by family with a small
+ *  heading per family, in the template's own declaration order. Thumbnails are the Compose preview of the user's own
+ *  CV resolved in that look - a sketch, never the engine's PDF, and the note under the picker says so. The list and
+ *  the grouping grow on their own when the template gains looks; labels come from ui.template.<id> / .family.<fam>. */
+@Composable
+internal fun LookPicker(vm: AppViewModel, cv: CvView) {
+    val env = LocalEnv.current
+    val tk = env.tokens
+    val doc by vm.doc.collectAsState()
+    Column(Modifier.fillMaxWidth()) {
+        for ((family, looks) in vm.lookFamilies) {
+            Muted(env.t("ui.template.family.$family"), Modifier.padding(top = tk.space("s2").dp, bottom = tk.space("s1").dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(tk.space("s2").dp),
+            ) {
+                for (look in looks) {
+                    val selected = look == cv.templateId
+                    val label = env.t("ui.template.$look")
+                    val resolved = remember(doc, look) { vm.resolvedAs(cv.id, look) }
+                    Column(
+                        Modifier
+                            .width(112.dp)
+                            .clip(RoundedCornerShape(tk.radiusMd.dp))
+                            .border(
+                                2.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(tk.radiusMd.dp),
+                            )
+                            .clickable { vm.edit(cv.id) { Edit.setTemplate(it, cv.id, look) } }
+                            .semantics { contentDescription = label }
+                            .padding(tk.space("s1").dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(140.dp).background(env.colors.surface)) {
+                            CvPreview(resolved)
+                        }
+                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = tk.space("s1").dp))
+                    }
+                }
+            }
+        }
+        Muted(env.t("ui.cv.templateSketch"), Modifier.padding(top = tk.space("s2").dp))
+    }
+}
+
+@Composable
+fun EyeToggle(shown: Boolean, label: String, onToggle: () -> Unit) {
+    val env = LocalEnv.current
+    val state = env.t(if (shown) "ui.cv.shown" else "ui.cv.hidden")
+    AppIconButton(if (shown) AppIcons.Eye else AppIcons.EyeOff, "$label: $state", onToggle)
+}
+
+@Composable
+private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
+    val env = LocalEnv.current
+    val tk = env.tokens
+    val id = cv.id
+    val sorted = cv.sections.sortedBy { it.order }
+    var expanded by remember { mutableStateOf<String?>(null) }
+    ListPage(androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        // personal details
+        item {
+            SectionCard {
+                RowTitle(env.t("ui.profile.personal"))
+                Muted(env.t("ui.cv.eyeHint"))
+                val p = doc.profile.personal
+                val present = mapOf(
+                    "email" to (p.email != null), "phone" to (p.phone != null), "city" to (p.city != null), "country" to (p.country != null),
+                    "photo" to (p.photo != null), "birthDate" to (p.birthDate != null), "nationality" to (p.nationality != null),
+                    "maritalStatus" to (p.maritalStatus != null), "militaryStatus" to (p.militaryStatus != null),
+                    "drivingLicense" to (p.drivingLicense != null), "address" to (p.address != null),
+                )
+                for ((f, has) in present) if (has) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(env.t("ui.field.$f"), Modifier.weight(1f))
+                        if (f in SchemaInfo.sensitive) Muted(env.t("ui.cv.sensitive"))
+                        val shown = Visibility.personalShown(cv, f)
+                        EyeToggle(shown, env.t("ui.field.$f")) { vm.edit(id) { Edit.setFieldVisible(it, id, "personal.$f", !shown) } }
+                    }
+                    if (f == "birthDate" && Visibility.personalShown(cv, f)) {
+                        ChipRow(listOf("date", "year", "age").map { it to env.t("ui.cv.display.$it") }, cv.fields["personal.birthDate"]?.display ?: "date") { m ->
+                            vm.edit(id) { Edit.setFieldDisplay(it, id, "personal.birthDate", m) }
+                        }
+                    }
+                }
+            }
+        }
+        item { Muted(env.t("ui.cv.sectionsHint")) }
+        // sections: drag handle (long press), up/down buttons for accessibility, eye toggle
+        items(sorted, key = { it.id }) { s ->
+            var rowH by remember { mutableStateOf(1) }
+            var acc by remember { mutableStateOf(0f) }
+            val name = s.titleOverride?.get(cv.locale) ?: if (s.kind == "custom") s.id else env.t("section.${s.kind}")
+            SectionCard(Modifier.onSizeChanged { rowH = it.height.coerceAtLeast(1) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(AppIcons.Drag, env.t("ui.cv.dragHandle"), Modifier.minTouch().pointerInput(s.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { acc = 0f },
+                            onDrag = { change, amount ->
+                                change.consume(); acc += amount.y
+                                val h = rowH.toFloat()
+                                if (acc > h) { vm.edit(id) { d -> Edit.moveSection(d, id, s.id, 1) }; acc -= h }
+                                else if (acc < -h) { vm.edit(id) { d -> Edit.moveSection(d, id, s.id, -1) }; acc += h }
+                            },
+                        )
+                    }.semantics { contentDescription = env.t("ui.cv.dragHandle") })
+                    RowTitle(name, Modifier.weight(1f))
+                    AppIconButton(AppIcons.Up, env.t("ui.cv.moveUp", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, -1) } })
+                    AppIconButton(AppIcons.Down, env.t("ui.cv.moveDown", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, 1) } })
+                    EyeToggle(s.visible, name) { vm.edit(id) { Edit.setSectionVisible(it, id, s.id, !s.visible) } }
+                }
+                if (s.kind != "summary") {
+                    SecondaryButton(env.t(if (expanded == s.id) "ui.cv.hideItems" else "ui.cv.showItems"), { expanded = if (expanded == s.id) null else s.id })
+                }
+                if (expanded == s.id) SectionItems(vm, cv, doc, s.id, s.kind)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionItems(vm: AppViewModel, cv: CvView, doc: CvDocument, sectionId: String, kind: String) {
+    val env = LocalEnv.current
+    val id = cv.id
+    val key = if (kind == "custom") "custom/$sectionId" else kind
+    val ids = Edit.itemIds(doc, key)
+    val sv = cv.sections.first { it.id == sectionId }
+    val titleField = SchemaInfo.itemTitleField(kind)
+    // section title override
+    LabeledField(env.t("ui.cv.sectionTitle"), sv.titleOverride?.get(cv.locale) ?: "", { v -> vm.edit(id) { Edit.setSectionTitle(it, id, sectionId, cv.locale, v) } })
+    for (iid in ids) {
+        val item = doc.profile.items(kind).firstOrNull { it.id == iid } ?: doc.profile.custom[sectionId]?.firstOrNull { it.id == iid }
+        val label = item?.lt(titleField)?.let { it[cv.locale] ?: it.values.firstOrNull() } ?: env.t("ui.profile.untitled")
+        val inSel = sv.itemIds?.contains(iid) ?: true
+        val itemPath = "$kind.$iid"
+        val shown = inSel && Visibility.shown(cv, itemPath)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            EyeToggle(shown, label) {
+                val wantShown = !shown
+                // selection (itemIds) is the include list; the eye also clears a hidden flag
+                vm.edit(id) { d0 ->
+                    var d = d0
+                    val all = Edit.itemIds(d, key)
+                    val cur = sv.itemIds ?: all
+                    val next = if (wantShown) (cur + iid).distinct().let { l -> all.filter { it in l } } else cur.filter { it != iid }
+                    d = Edit.setSectionItems(d, id, sectionId, if (next.size == all.size) null else next)
+                    Edit.setFieldVisible(d, id, itemPath, if (wantShown) null else null)
+                }
+            }
+        }
+        if (kind == "languages" && shown) {
+            ChipRow(listOf("label", "cefr", "hidden").map { it to env.t("ui.cv.display.$it") }, cv.fields["languages.$iid.level"]?.display ?: "label") { m ->
+                vm.edit(id) { Edit.setFieldDisplay(it, id, "languages.$iid.level", m) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesignTab(vm: AppViewModel, cv: CvView) {
+    val env = LocalEnv.current
+    val tk = env.tokens
+    val id = cv.id
+    fun styleStr(k: String) = (cv.style?.get(k) as? JsonPrimitive)?.content
+    ListPage(androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        item { SectionCard {
+            RowTitle(env.t("ui.cv.template"))
+            LookPicker(vm, cv)
+        } }
+        item { SectionCard {
+            RowTitle(env.t("ui.cv.preset"))
+            ChipRow(SchemaInfo.presets.map { it to env.t("ui.preset.$it") }, cv.preset ?: "custom") { v -> vm.edit(id) { Edit.setPreset(it, id, v) } }
+            Muted(env.t("ui.cv.presetHint"))
+        } }
+        item { SectionCard {
+            RowTitle(env.t("ui.cv.language"))
+            ChipRow(vm.strings.locales.filter { it.tier <= 2 }.map { it.code to it.name!! }, cv.locale) { v -> vm.edit(id) { Edit.setCvLocale(it, id, v) } }
+            Muted(env.t("ui.cv.languageHint"))
+        } }
+        item { SectionCard {
+            RowTitle(env.t("ui.cv.page"))
+            ChipRow(listOf("A4" to "A4", "Letter" to "Letter"), cv.page ?: "A4") { v -> vm.edit(id) { Edit.setPage(it, id, v) } }
+            RowTitle(env.t("ui.cv.margins"))
+            ChipRow(tk.marginsMm.keys.map { it to env.t("ui.margins.$it") }, styleStr("margins") ?: "normal") { v -> vm.edit(id) { Edit.setStyle(it, id, "margins", JsonPrimitive(v)) } }
+            RowTitle(env.t("ui.cv.dateFormat"))
+            ChipRow(listOf("MM/YYYY", "MMM YYYY", "YYYY").map { it to it }, styleStr("dateFormat") ?: "MMM YYYY") { v -> vm.edit(id) { Edit.setStyle(it, id, "dateFormat", JsonPrimitive(v)) } }
+            RowTitle(env.t("ui.cv.digits"))
+            ChipRow(listOf("latin" to "0123", "arabic-indic" to "٠١٢٣", "eastern-arabic-indic" to "۰۱۲۳"), styleStr("digits") ?: vm.strings.locales.firstOrNull { it.code == cv.locale }?.digits ?: "latin") { v ->
+                vm.edit(id) { Edit.setStyle(it, id, "digits", JsonPrimitive(v)) }
+            }
+            RowTitle(env.t("ui.cv.fontSize"))
+            ChipRow(listOf(0.9, 1.0, 1.1).map { it.toString() to "${(it * 100).toInt()}%" }, (cv.style?.get("fontSizeScale") as? JsonPrimitive)?.content?.toDoubleOrNull()?.toString() ?: "1.0") { v ->
+                vm.edit(id) { Edit.setStyle(it, id, "fontSizeScale", JsonPrimitive(v.toDouble())) }
+            }
+            RowTitle(env.t("ui.cv.photoShape"))
+            ChipRow(listOf("round" to env.t("ui.cv.round"), "square" to env.t("ui.cv.square")), styleStr("photoShape") ?: "round") { v -> vm.edit(id) { Edit.setStyle(it, id, "photoShape", JsonPrimitive(v)) } }
+        } }
+        item { SectionCard {
+            RowTitle(env.t("ui.cv.accent"))
+            ChipRow(tk.accents.map { it to it }, styleStr("accent") ?: "#0F766E") { v -> vm.edit(id) { Edit.setStyle(it, id, "accent", JsonPrimitive(v)) } }
+            RowTitle(env.t("ui.home.cvName"))
+            LabeledField(env.t("ui.home.cvName"), cv.name, { v -> vm.edit(id) { Edit.renameCv(it, id, v) } })
+        } }
+    }
+}

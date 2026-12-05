@@ -125,6 +125,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             Muted(env.t("ui.check.running"))
         } else {
 
+        val shown = r.findings.filter { it.id !in dismissed }.sortedBy { rank(it.severity) }
         // The hero is the number of things to fix, not the percentage of fields filled. A completeness score is not a
         // quality score: a CV can be 100% complete and still carry eighteen findings, and the big number was the one the
         // user read before closing the screen. The missing keywords sit beside the count because they are the same kind
@@ -165,7 +166,6 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             }
         }
 
-        val shown = r.findings.filter { it.id !in dismissed }.sortedBy { rank(it.severity) }
         if (shown.isEmpty()) Text(env.t("ui.check.empty"), style = MaterialTheme.typography.titleMedium)
         // One card per problem, not per occurrence. Eighteen findings were three problems said six times each, and a
         // screen of identical cards reads as noise. Findings that say the same thing and want the same fix are one
@@ -208,7 +208,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             if (expanded) {
                 QuietButton(env.t("ui.check.showLess"), { expanded = false }, Modifier.fillMaxWidth())
             } else {
-                QuietButton(env.t("ui.check.showAll", groups.size), { expanded = true }, Modifier.fillMaxWidth())
+                QuietButton(env.t("ui.check.showAll", shown.size), { expanded = true }, Modifier.fillMaxWidth())
             }
         }
         // Fields the CV has not filled in yet. They are work, but not findings, so they come after the findings and

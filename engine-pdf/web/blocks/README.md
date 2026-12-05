@@ -68,5 +68,9 @@ the same `foot`. Anything else is a divergence between what the block stores and
 
 `gen.py` is a line-for-line transcription of `cv.core.RenderSnapshot.build`, not a second implementation. The machine
 that wrote these files has no JVM, Gradle or Android SDK, so the function could not be called. `gen.py` refuses to write
-anything unless it reproduces the 20 values the Kotlin tests assert. The settling check, when Gradle is back, is that
-`RenderSnapshot.build` with the same inputs writes byte-identical files here.
+anything unless it reproduces the 20 values the Kotlin tests assert.
+
+The settling check is committed and unrun: `RenderBlockFixturesTest` (android/core/src/test) rebuilds every file here with
+the shipped `RenderSnapshot.build` and fails with the path that differs. So the first Gradle run either confirms these
+fixtures or names the exact value the transcription got wrong. A failure there is not a reason to edit the fixture: it
+means `gen.py` and `RenderSnapshot` disagree, and `RenderSnapshot` wins.

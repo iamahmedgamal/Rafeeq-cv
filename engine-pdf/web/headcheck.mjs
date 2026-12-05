@@ -11,6 +11,8 @@ for (const f of fs.readdirSync('/tmp/adv2').filter(x => x.endsWith('.resolved.js
     const parts = [ti, cont ? null : get('subtitle'), get('date'), get('bullet')].filter(Boolean).map(l => { const x = j(l).replace(/[\u2066\u2069]/g, '').split(/\s+/).slice(0, 6).join(' ');
       // Latin lines: exact phrase. Arabic lines (pdftotext reorders Arabic words): every word present on the page.
       if (/[\u0600-\u06FF]/.test(x) || /^(ar|fa|ur)/.test(r.locale || '')) { const w = (x.replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) || []); return { test: pg => { const set = new Set(pg.replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu)); if (process.env.DBG2) console.error(JSON.stringify(w), w.filter(a => !set.has(a))); return w.filter(a => set.has(a)).length >= Math.ceil(w.length * 0.7); } }; }
-      return new RegExp(esc(x) + '(?!\\d)'); });
+      // a line that wraps inside a narrow rail cannot be matched as one phrase: require every word on the SAME page
+      const rx = new RegExp(esc(x) + '(?!\\d)'); const ws = x.split(/\s+/).filter(Boolean);
+      return { test: pg => rx.test(pg) || ws.every(w => pg.includes(w)) }; });
     if (!pages.some(pg => parts.every(re => re.test(pg)))) { if (process.env.DBG) console.error(parts.map((re, i) => pages.map(pg => +re.test(pg)).join('')).join(' / '), pages.length); bad++; if (bad < 15) console.error('SPLIT HEADER', f, t, fit, j(ti)); } }); } }
 if (bad || !items) { console.error(bad + ' split headers in ' + items + ' entries / ' + n + ' renders'); process.exit(1); } console.log('HEADERS OK (' + items + ' entries, ' + n + ' renders, title+employer+date+first bullet on one page)');

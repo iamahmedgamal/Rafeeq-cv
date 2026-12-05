@@ -175,6 +175,25 @@ class ScreenHarnessTest {
         }
     }
 
+    /**
+     * How many findings each corpus case produces, printed for every case and then used to choose the one that can
+     * actually show the show-all branch. Findings come from the real engine (one Assist, the same data the app loads);
+     * only the page count is the stub's.
+     */
+    private fun findingsPerCase(app: android.app.Application): List<Triple<String, Int, Int>> {
+        val assist = cv.core.assist.Assist(cv.core.assist.AssistData { n ->
+            app.assets.open("assist/$n").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        })
+        val dir = File(System.getProperty("contractsDir") ?: "../../contracts", "corpus/cases")
+        return dir.listFiles().orEmpty().filter { it.name.endsWith(".json") }.sortedBy { it.name }.map { f ->
+            val doc = Codec.parseDocument(f.readText())
+            val json = cv.core.Codec.json.encodeToJsonElement(cv.core.CvDocument.serializer(), doc)
+                as kotlinx.serialization.json.JsonObject
+            val r = runCatching { assist.runChecks(json, doc.cvs.first().id, 2, null) }
+            Triple(f.name, r.getOrNull()?.findings?.size ?: -1, r.getOrNull()?.completeness?.percent ?: -1)
+        }
+    }
+
     @Test fun everyScreenEnglish() = shootAll("en")
 
     @Test fun everyScreenArabic() = shootAll("ar")
@@ -193,6 +212,24 @@ class ScreenHarnessTest {
         case = "corpus/cases/05-ar-minimal.json",
         jobText = "Backend engineer, Kotlin, PostgreSQL, Kubernetes, Terraform, observability and on-call rotation.",
     )
+
+    /**
+     * The show-all branch: more findings than the three the panel shows, so the frame has to have "Show all (n)" in it.
+     * The case is chosen from the printed counts rather than guessed, and the choice is printed too. Stubbed like every
+     * frame here: the page count.
+     */
+    @Test fun checkShowAll() {
+        val counts = findingsPerCase(RuntimeEnvironment.getApplication())
+        counts.forEach { println("harness: case ${it.first} findings=${it.second} completeness=${it.third}%") }
+        val over = counts.filter { it.second > 3 }
+        val pick = over.maxByOrNull { it.second } ?: counts.maxByOrNull { it.second }!!
+        println("harness: show-all case ${pick.first} with ${pick.second} findings (${over.size} cases have more than three)")
+        shootAll(
+            "en", tag = "-showall",
+            case = "corpus/cases/${pick.first}",
+            jobText = "Backend engineer, Kotlin, PostgreSQL, Kubernetes, Terraform, observability and on-call rotation.",
+        )
+    }
 
     /** The largest system font scale, where Arabic labels wrap and the layouts have to hold. */
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)

@@ -63,6 +63,25 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
     }
     val locale = doc.cvs.firstOrNull { it.id == cvId }?.locale ?: "en"
 
+    /**
+     * What a finding is about, in words. The engine reports a path, and a path is not a place a person can look: the
+     * SECTION_EMPTY finding said "this section is shown but has no content" and named no section at all. The subject is
+     * the section's own name when the path points at a section (its override first, then the kind), and the field label
+     * pathLabel() already knows otherwise. Null when neither resolves, rather than printing a raw path at a user.
+     */
+    fun findingSubject(p: String): String? {
+        val cv = doc.cvs.firstOrNull { it.id == cvId }
+        val secId = p.substringAfter(".sections.", "").takeIf { it.isNotEmpty() && !it.contains('.') }
+        if (secId != null && cv != null) {
+            val sec = cv.sections.firstOrNull { it.id == secId }
+            if (sec != null) {
+                sec.titleOverride?.get(cv.locale)?.takeIf { it.isNotBlank() }?.let { return it }
+                vm.strings.find(env.lang, "section.${sec.kind}")?.let { return it }
+            }
+        }
+        return pathLabel(p).takeIf { it.isNotBlank() && it != p && !it.contains('.') }
+    }
+
     fun pathLabel(p: String): String {
         val seg = p.removePrefix("profile.").removePrefix("personal.")
         vm.strings.find(env.lang, "ui.profile.$seg")?.let { return it }
@@ -123,6 +142,8 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
         if (shown.isEmpty()) Muted(env.t("ui.check.empty"))
         val visible = if (expanded) shown else shown.take(3)
         for (f in visible) SectionCard {
+            // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
+            findingSubject(f.path)?.let { RowTitle(it) }
             val raw = vm.strings.find(env.lang, f.messageKey)
             val params = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
             Text(if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *params))

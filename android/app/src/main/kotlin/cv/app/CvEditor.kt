@@ -170,27 +170,20 @@ fun EyeToggle(shown: Boolean, label: String, onToggle: () -> Unit) {
 }
 
 /**
- * One personal-details row. At the largest system font the "sensitive" note and the eye leave too little width for
- * the field name, so the name gets its own line rather than breaking mid-word ("Nation / ality").
+ * One personal-details row. The eye stays on the trailing edge at every font scale: it is the row's control, and a
+ * control that drifts onto a line of its own reads as part of the next field. The name takes the width that is left and
+ * wraps there; the "sensitive" note sits under the name rather than beside the eye, so it never competes with the name
+ * for width and cannot push the name into a mid-word break ("Nation / ality").
  */
 @Composable
 private fun PersonalFieldRow(label: String, sensitive: Boolean, shown: Boolean, onToggle: () -> Unit) {
     val env = LocalEnv.current
-    val dense = LocalDensity.current.fontScale >= 1.3f
-    if (dense) {
-        Column(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
             Text(label)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (sensitive) { Muted(env.t("ui.cv.sensitive")); Box(Modifier.width(env.tokens.space("s2").dp)) }
-                EyeToggle(shown, label, onToggle)
-            }
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f))
             if (sensitive) Muted(env.t("ui.cv.sensitive"))
-            EyeToggle(shown, label, onToggle)
         }
+        EyeToggle(shown, label, onToggle)
     }
 }
 

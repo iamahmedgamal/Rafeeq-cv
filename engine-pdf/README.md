@@ -55,6 +55,10 @@ Two setup facts, both learned the hard way:
    from (CASES=<dir> overrides it). The contracts tar does not carry them: it packs contracts/ only. Every gate takes
    its case list from cases.mjs, so no gate reads a working directory of one machine.
 
+3. web/probes/ holds the ad-hoc scripts used while building looks and gates. They are not gates, they are not in
+   allgates, they are not part of any reproducibility claim, and they may read a working directory on one machine.
+   Nothing outside web/probes/ may name an absolute path outside this tree. The acceptance test is a grep of the tracked tree for the two working directories the old gates hardcoded, returning nothing outside web/probes/.
+
 ## Looks
 
 Looks in this build (readmecheck.mjs keeps this line equal to the template registry): band-1, bandcolour-1, boldheaders-1, cards-1, classic-1, clean-1, compact-1, creative-1, executive-1, framed-1, magazine-1, marker-1, minimal-1, organised-1, sidebar-1, sidebarcolour-1, tabular-1, timeline-1, twotone-1

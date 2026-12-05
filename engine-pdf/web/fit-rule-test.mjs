@@ -1,7 +1,9 @@
 // Proves the fit rule on the measured cases. Exits 1 on any mismatch.
 import fs from 'node:fs'; import { renderPdf, probeFit, chooseFit } from './engine.mjs';
 const get = p => JSON.parse(fs.readFileSync(p, 'utf8'));
-const C = '/downloads/cvapp/contracts/corpus/expected/', A = '/tmp/adv2/';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
+const C = CASES + '/', A = CASES + '/';
 // Page counts depend on the template, so vectors name the template. Measured on template v2 (levels 0..3 page counts in the note).
 const cases = [[C + '06-ar-multi-page.resolved.json', 'clean-1', '4,4,4,4'], [A + 'H06-en-three-pages.resolved.json', 'clean-1', '4,3,3,3'], [A + 'H06-en-three-pages.resolved.json', 'classic-1', '4,3,3,3'], [A + 'H02-ar-60-word-bullets.resolved.json', 'clean-1', '2,2,2,2'], [A + 'H06-ar-three-pages.resolved.json', 'compact-1', '4,4,4,4']];
 let bad = 0;

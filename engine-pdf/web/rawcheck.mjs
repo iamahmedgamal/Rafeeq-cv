@@ -6,8 +6,11 @@ import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; imp
 import { CASES, requireCases } from './cases.mjs';
 requireCases();
 const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g; const clean = s => s.normalize('NFC').replace(BIDI, '').replace(/[\s\u00a0]+/g, ' ').trim();
-const dirs = ['/downloads/cvapp/contracts/corpus/expected/', '/downloads/cvapp/contracts/parity-cases/expected/', CASES + '/']; let n = 0, bullets = 0, bad = 0;
-for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json'))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) {
+const __dirs = (process.env.CASE_DIRS ? process.env.CASE_DIRS.split(',') : [CASES + '/']);
+for (const __d of __dirs) if (!fs.existsSync(__d) || !fs.readdirSync(__d).some(f => f.endsWith('.resolved.json'))) { console.error(`CASE DIRECTORY MISSING OR EMPTY: ${__d}
+  A gate that silently drops a directory it cannot read reports green over a corpus it never examined. Create it or set CASE_DIRS.`); process.exit(1); }
+const dirs = __dirs; let n = 0, bullets = 0, bad = 0;
+for (const d of dirs) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json'))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) {
   const r = JSON.parse(fs.readFileSync(d + f, 'utf8')); r.templateId = t; r.style = { ...r.style }; 
   fs.writeFileSync('/tmp/rc.pdf', (await renderPdf(r, { fit: 'none' })).pdf); n++;
   const raw = clean(execFileSync('pdftotext', ['-raw', '/tmp/rc.pdf', '-'], { encoding: 'utf8' })); let cur = 0; const rtl = r.dir === 'rtl'; let nb = 0;

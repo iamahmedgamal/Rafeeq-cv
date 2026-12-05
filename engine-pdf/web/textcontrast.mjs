@@ -16,7 +16,7 @@ if (!fs.existsSync(tokensPath)) {
 const T = JSON.parse(fs.readFileSync(tokensPath, 'utf8')).templates.items;
 const accents = [...new Set([...Object.values(T).map(v => v.colour || '#141414'), '#141414'])];
 const looks = (process.env.TPLS || 'band-1,bandcolour-1').split(',');
-const cases = (process.env.BCASES || '/tmp/adv2/06-ar-multi-page.resolved.json,/tmp/adv2/02-en-experienced.resolved.json').split(',');
+const cases = process.env.BCASES ? process.env.BCASES.split(',') : fs.readdirSync(CASES).filter(f => f.endsWith('.resolved.json')).sort().slice(0, 2).map(f => `${CASES}/${f}`);
 const MIN = 4.5; let bad = 0, n = 0;
 for (const cf of cases) for (const t of looks) for (const a of accents) {
   const r = JSON.parse(fs.readFileSync(cf, 'utf8')); r.templateId = t; r.style = { ...r.style, accent: a };

@@ -3,7 +3,7 @@ import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; imp
 import { CASES, requireCases } from './cases.mjs';
 requireCases();
 const TPLS = (process.env.TPLS || 'minimal-1').split(',');
-const C = '/downloads/cvapp/contracts/corpus/expected/';
+const C = CASES + '/';
 const cases = (process.env.PCASE || [C + '02-en-experienced.resolved.json', C + '01-ar-experienced.resolved.json'].join(',')).split(',');
 const img = process.env.PHOTO || '/tmp/ph.png';
 if (!fs.existsSync(img)) { console.error('no photo at ' + img); process.exit(2); }

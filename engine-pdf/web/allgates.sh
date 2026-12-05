@@ -4,6 +4,8 @@
 # fails (every gate has its own zero-render guard), and no output is truncated - a crash prints its own error instead of
 # the last three lines of a stack trace.
 #   ALLGATES_GATES="a.mjs b.mjs" limits the gate list (for a quick proof run); default is every gate.
+#   Classification is by exit code, never by wording: 0 pass, 77 skip (the gate examined nothing), anything else fail.
+#   A gate that skips must exit 77 so a sentence containing the word "skipped" can never be counted as a skip.
 #   SKIP_MARGIN=1 skips the per-case margin sweep.
 cd "$(dirname "$0")" || exit 1
 # Dependencies first. The gates are Node ESM that import three packages this tree does not vendor, so on a fresh copy
@@ -35,13 +37,12 @@ for t in $templates; do
   lookpass=0
   for g in $gates; do
     printf '== %s [%s]: ' "$g" "$t"; runs=$((runs+1))
-    if TPLS="$t" node "$g" > "$out" 2>&1; then
-      last=$(tail -1 "$out")
-      case "$last" in
-        *SKIPPED*) skips=$((skips+1)); echo "$last" ;;
-        *) pass=$((pass+1)); lookpass=$((lookpass+1)); echo "$last" ;;
-      esac
-    else echo "FAILED"; cat "$out"; fail=1; tfail=$((tfail+1)); fails=$((fails+1)); fi
+    TPLS="$t" node "$g" > "$out" 2>&1; rc=$?
+    case "$rc" in
+      0)  pass=$((pass+1)); lookpass=$((lookpass+1)); tail -1 "$out" ;;
+      77) skips=$((skips+1)); tail -1 "$out" ;;
+      *)  echo "FAILED (exit $rc)"; cat "$out"; fail=1; tfail=$((tfail+1)); fails=$((fails+1)) ;;
+    esac
   done
   # A look judged by nothing is not a green look. If every gate skipped it, the run fails and says so.
   if [ "$lookpass" -eq 0 ]; then echo "== template $t: EVERY GATE SKIPPED, this look was not examined"; fail=1; tfail=$((tfail+1)); fi

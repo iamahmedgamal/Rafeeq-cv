@@ -1,11 +1,13 @@
 // Photo gate: adding a photo must never add a page, the name stays first in the text layer, and the photo is reported shown or dropped.
-import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
 requireCases();
 const TPLS = (process.env.TPLS || 'minimal-1').split(',');
 const C = CASES + '/';
 const cases = (process.env.PCASE || [C + '02-en-experienced.resolved.json', C + '01-ar-experienced.resolved.json'].join(',')).split(',');
-const img = process.env.PHOTO || '/tmp/ph.png';
+// Default fixture ships with the tree: a synthetic head-and-shoulders portrait (no real person), so a clean
+// checkout can run this gate green. PHOTO overrides it with a real photo when one is available.
+const img = process.env.PHOTO || path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'photo.png');
 if (!fs.existsSync(img)) { console.error('no photo at ' + img); process.exit(2); }
 const bytes = new Uint8Array(fs.readFileSync(img)); const format = img.endsWith('.png') ? 'png' : 'jpg';
 let bad = 0, n = 0;

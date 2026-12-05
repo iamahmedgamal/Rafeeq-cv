@@ -19,31 +19,31 @@ requireCases();
 const tplSrc = fs.readFileSync(path.join(here, 'template.typ'), 'utf8');
 const allLooks = [...tplSrc.matchAll(/^\s+"([a-z0-9-]+)":\s*\(name:/gm)].map(m => m[1]).sort();
 const looks = (arg('looks', '') ? arg('looks', '').split(',') : allLooks);
+// The authoritative case set is contracts/corpus/expected: web/cases is a copy of it and is checked against it by
+// caseparity.mjs. A pin rendered from a copy that drifted is how a green sweep and a correct-looking PDF end up
+// describing different inputs, so the default source is the corpus and the header names it.
+const corpusDir = path.join(here, '../../contracts/corpus/expected');
+const caseDir = arg('cases', fs.existsSync(corpusDir) ? corpusDir : CASES);
+const caseSet = caseDir === CASES ? 'web/cases' : 'contracts/corpus/expected';
 const fit = arg('fit', 'none');
 const target = Number(arg('target', '1'));
 const W = workDir('re-pin');
-const cases = fs.readdirSync(CASES).filter(f => f.endsWith('.resolved.json')).map(f => f.replace('.resolved.json', '')).sort();
+const cases = fs.readdirSync(caseDir).filter(f => f.endsWith('.resolved.json')).map(f => f.replace('.resolved.json', '')).sort();
 if (!looks.length || !cases.length) { console.error('re-pin: nothing to render'); process.exit(1); }
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const out = { template: templateHash, contracts: fs.readFileSync(path.join(here, '../../contracts/VERSION'), 'utf8').trim(),
   digest_script: 'engine-pdf/web/normalise-pdf.mjs (masks /CreationDate, /ModDate, /ID, xmp:CreateDate, xmp:ModifyDate, xmpMM:InstanceID, xmpMM:DocumentID; hashes every other byte)',
-  cases, fit, looks: {} };
+  case_set: caseSet, fit, look_digest_construction: 'sha256 over the case names sorted, each as "<name>:<per-case digest>", concatenated with no separator and no trailing newline (utf8)', looks: {} };
 for (const look of looks) {
   const per_case = {};
   for (const c of cases) {
-    const r = JSON.parse(fs.readFileSync(`${CASES}/${c}.resolved.json`, 'utf8')); r.templateId = look;
+    const r = JSON.parse(fs.readFileSync(`${caseDir}/${c}.resolved.json`, 'utf8')); r.templateId = look;
     const file = `${W}/${look}-${c}.pdf`;
     fs.writeFileSync(file, (await renderPdf(r, { fit, target })).pdf);
     per_case[c] = normaliseDigest(file);
   }
-  const joined = cases.map(c => per_case[c]).join('');
-  const lines = cases.map(c => `${c}:${per_case[c]}`).join('\n');
-  out.looks[look] = { per_case, look_digest: sha(joined), look_digest_candidates: {
-    'sha256(concat digests in case order)': sha(joined),
-    'sha256("case:digest" lines)': sha(lines),
-    'sha256(JSON of per_case)': sha(JSON.stringify(per_case)),
-    'sha256(sorted "case:digest" lines)': sha(cases.slice().sort().map(c => `${c}:${per_case[c]}`).join('\n')),
-  }, cases: cases.length };
+  const sorted = cases.slice().sort();
+  out.looks[look] = { per_case, look_digest: sha(sorted.map(c => `${c}:${per_case[c]}`).join('')), cases: cases.length };
   console.log('pinned', look, cases.length, 'cases');
 }
 const compare = arg('compare', '');
@@ -57,8 +57,7 @@ if (compare) {
       if (!(c in o.per_case)) { missing++; continue; }
       if (o.per_case[c] === rec.per_case[c]) same++; else { diff++; if (diff <= 5) console.log('DIGEST CHANGED', look, c, o.per_case[c].slice(0, 12), '->', rec.per_case[c].slice(0, 12)); }
     }
-    const cand = Object.entries(rec.look_digest_candidates).find(([, v]) => v === o.look_digest);
-    console.log('look', look, 'recorded look_digest matches:', cand ? cand[0] : 'NONE OF THE CANDIDATES');
+    console.log('look', look, 'look_digest', rec.look_digest === o.look_digest ? 'MATCHES the recorded value' : 'DIFFERS: ' + o.look_digest.slice(0, 12) + ' -> ' + rec.look_digest.slice(0, 12));
   }
   console.log(`compare: ${same} same, ${diff} changed, ${missing} not comparable`);
 }

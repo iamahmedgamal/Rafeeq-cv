@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +56,18 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                     RowTitle(env.t("ui.home.profileCard"))
                     Muted(env.t("ui.home.profileHint"))
                     SecondaryButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
-                    ClickRow({ go(Screen.CoverList) }) { Text(env.t("ui.home.coverLetters"), Modifier.weight(1f)) }
-                    ClickRow({ go(Screen.Website) }) { Text(env.t("ui.home.website"), Modifier.weight(1f)) }
+                    // Moved into the card, so they have to look like controls: a chevron on the trailing edge and a
+                    // hairline between them. Without that they read as body text, which is what the first frame showed.
+                    Hairline()
+                    ClickRow({ go(Screen.CoverList) }) {
+                        Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    }
+                    Hairline()
+                    ClickRow({ go(Screen.Website) }) {
+                        Text(env.t("ui.home.website"), Modifier.weight(1f))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    }
                 }
             }
             items(doc.cvs, key = { it.id }) { cv ->

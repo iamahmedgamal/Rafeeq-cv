@@ -105,6 +105,12 @@ class ScreenHarnessTest {
         for ((name, screen) in screens) {
             current = screen
             rule.waitForIdle()
+            // Check mode runs its checks on Dispatchers.Default behind a 500ms delay, so waitForIdle alone captures the
+            // ellipsis. Give it time to land, then let the main looper deliver the state.
+            if (name == "check") {
+                Thread.sleep(2_000)
+                rule.waitForIdle()
+            }
             val view = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(bmp))

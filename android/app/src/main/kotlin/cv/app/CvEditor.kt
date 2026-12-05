@@ -247,6 +247,11 @@ private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
                         )
                     }.semantics { contentDescription = env.t("ui.cv.dragHandle") })
                     RowTitle(name, Modifier.weight(1f))
+                }
+                // The three controls get their own line. Sharing one row with the title squeezed it to a few characters
+                // at 320dp and broke section names mid-word ("Summa ry", "Experie nce"), and at the largest system font
+                // there was no width left at all. The title now has the full width, whatever the font scale.
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIconButton(AppIcons.Up, env.t("ui.cv.moveUp", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, -1) } })
                     AppIconButton(AppIcons.Down, env.t("ui.cv.moveDown", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, 1) } })
                     EyeToggle(s.visible, name) { vm.edit(id) { Edit.setSectionVisible(it, id, s.id, !s.visible) } }

@@ -17,5 +17,10 @@ node_modules/
 # repository, and an offline build cannot fetch them.
 !android/app/src/main/res/font/*.ttf
 
+# The five PDF fonts the engine bundle opens (FontPack.REQUIRED, hashed by assets/pdf/fonts.lock.json). Without
+# them every export fails with "font ... missing from the bundle", and a *.ttf ignore rule had kept them out of
+# the tree entirely.
+!android/app/src/main/assets/pdf/*.ttf
+
 dist/
 engine-pdf/web/cvrender-nat

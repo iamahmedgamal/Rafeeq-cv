@@ -6,6 +6,18 @@
 #   ALLGATES_GATES="a.mjs b.mjs" limits the gate list (for a quick proof run); default is every gate.
 #   SKIP_MARGIN=1 skips the per-case margin sweep.
 cd "$(dirname "$0")" || exit 1
+# Dependencies first. The gates are Node ESM that import three packages this tree does not vendor, so on a fresh copy
+# every gate dies at module load with a stack trace, which reads like a gate failure instead of a setup problem. Name it.
+missing=''
+for pkg in @myriaddreamin/typst.ts @myriaddreamin/typst-ts-web-compiler pdfjs-dist; do
+  [ -d "node_modules/$pkg" ] || missing="$missing $pkg"
+done
+if [ -n "$missing" ]; then
+  echo "DEPENDENCIES MISSING:$missing"
+  echo "  Install them first: cd engine-pdf/web && npm install   (versions: see web/package.json)"
+  echo "  Nothing was run, so nothing here is a pass or a failure."
+  echo "ALLGATES FAILED"; exit 1
+fi
 export TEMPLATE_ALLOW_UNLOCKED=1
 fail=0
 out=$(mktemp)

@@ -40,6 +40,18 @@ and for the seven family-1 looks. This build adds looks and gates on top:
   panelcheck, photogate, contrast, fit-rule-test. Each prints a count and OK, or the failing case.
   Gates write fixed /tmp files (pc.pdf, hc.pdf, rc.pdf, pn.pdf); run them one at a time.
 
+## Running the gates
+
+Two setup facts, both learned the hard way:
+
+1. Dependencies. engine.mjs imports @myriaddreamin/typst.ts and @myriaddreamin/typst-ts-web-compiler, and seven gates
+   import pdfjs-dist. None of them is vendored in this tree, so a fresh copy cannot run a single gate until you
+   `cd engine-pdf/web && npm install`. allgates.sh checks for the three packages first and stops with a named message
+   rather than letting every gate print a stack trace.
+2. The case set. web/cases holds the 36 resolved cases, and cases.mjs is the only place that decides where cases come
+   from (CASES=<dir> overrides it). The contracts tar does not carry them: it packs contracts/ only. Every gate takes
+   its case list from cases.mjs, so no gate reads a working directory of one machine.
+
 ## Looks
 
 Looks in this build (readmecheck.mjs keeps this line equal to the template registry): band-1, bandcolour-1, boldheaders-1, cards-1, classic-1, clean-1, compact-1, creative-1, executive-1, framed-1, magazine-1, marker-1, minimal-1, organised-1, sidebar-1, sidebarcolour-1, tabular-1, timeline-1, twotone-1

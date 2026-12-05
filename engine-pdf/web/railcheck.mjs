@@ -1,10 +1,19 @@
 // Sidebar gate: rail vs main column. Every word on page 1 sits wholly in one block, the rail carries the contacts,
 // skills and languages it was given, nothing from the main column is painted in the rail band, the rail never runs
 // past the bottom margin, the colour fill hugs the rail band, and the name is still the first word in the text layer.
-import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
 requireCases();
-const T = JSON.parse(fs.readFileSync('/downloads/cvapp/contracts/tokens.json', 'utf8')).templates.items;
+// The accent colours live in the contracts tree, not in this one. Resolve it relative to this file (repo layout:
+// engine-pdf/web/../../contracts/tokens.json) or from TOKENS=<path>. A missing tokens file is a named failure, never a
+// silent pass, and no path here may point at one machine's working directory.
+const hereDir = path.dirname(new URL(import.meta.url).pathname);
+const tokensPath = process.env.TOKENS || path.join(hereDir, '..', '..', 'contracts', 'tokens.json');
+if (!fs.existsSync(tokensPath)) {
+  console.error(`TOKENS MISSING: ${tokensPath}\n  This gate reads the accent colours from contracts/tokens.json. Run it in the repo layout (engine-pdf beside contracts/), or set TOKENS=<path to tokens.json>.`);
+  process.exit(1);
+}
+const T = JSON.parse(fs.readFileSync(tokensPath, 'utf8')).templates.items;
 const MM = 72 / 25.4;
 const looks = (process.env.TPLS || 'sidebar-1,sidebarcolour-1').split(',');
 const cases = (process.env.BCASES || '/tmp/adv2/02-en-experienced.resolved.json,/tmp/adv2/06-ar-multi-page.resolved.json').split(',');

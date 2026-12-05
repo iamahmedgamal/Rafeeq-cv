@@ -4,10 +4,12 @@
 // usage: TEMPLATE_ALLOW_UNLOCKED=1 node measure-template-move.mjs <treeDir> <look> <out.json>
 // Always run an instrument check first: measure a tree whose template is known to differ and confirm the diff is seen.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os'; import { execFileSync } from 'node:child_process';
-import { normaliseDigest } from './normalise-pdf.mjs';
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+// normalise-pdf.mjs is a command, not a module (it runs on import), so call it as one.
+const normaliseDigest = f => execFileSync('node', [path.join(HERE, 'normalise-pdf.mjs'), f], { encoding: 'utf8' }).split(/\s+/)[0];
 const [tree, look, out] = process.argv.slice(2);
 const { renderLevel } = await import(path.resolve(tree, 'engine.mjs'));
-const CASES = path.join(path.dirname(new URL(import.meta.url).pathname), 'cases'); const res = {};
+const CASES = path.join(HERE, 'cases'); const res = {};
 const tmp = path.join(os.tmpdir(), `mtm_${process.pid}.pdf`);
 for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json')).sort()) {
   const base = JSON.parse(fs.readFileSync(path.join(CASES, f), 'utf8'));

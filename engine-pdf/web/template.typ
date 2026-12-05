@@ -43,6 +43,9 @@
 #let rail-pad = 4mm
 #let rail-text-w = rail-w - 2 * rail-pad
 #let rbody = 8.5pt
+// Rail contacts keep their own size token: a clipped contact is one line, so its size is tuned on its own without
+// moving the skills, the languages or the rail headings.
+#let rcontact = 8.5pt
 #let rail-edge = if isr { "left" } else { "right" }
 // timeline: a 26 mm date rail with a hairline down the page, the role text in the main column. Dates stay text.
 #let tl-look = tpl == "timeline-1"
@@ -289,20 +292,62 @@
 #let rail-full = rail-est-lines <= rail-max-lines
 #let rail-sections = if rail-full { data.sections.filter(s => s.kind in ("skills", "languages")) } else { () }
 #let rail-heading(t) = block(above: 0pt, below: 2pt, breakable: false, width: 100%)[#text(size: rbody, weight: "bold", fill: rail-fg)[#t]]
-// A contact that is one unbroken token (a long URL or address) cannot wrap in a 50 mm rail, so it is broken inside the
-// column. The characters are untouched: only where the line turns over changes, exactly as a natural wrap would.
-#let rail-break-token(raw) = break-token-to(raw, rbody, rail-text-w)
-#let rail-contact-line(c) = context {
+// Rail contacts. A contact that fits the column - it has a space to wrap at, or it is narrower than the 50 mm text
+// column - prints as it always has. A contact that cannot fit (a URL or an address with no break opportunity, wider
+// than the column) is CLIPPED, not broken: the whole string stays on one line at full length, so the text layer keeps
+// it complete and the link carries the raw URL; the visible part is cut 7 pt short of the column edge, and three drawn
+// dots mark the cut in that gutter. The clip is one line high (1.2 em of the contact size), so a long address can
+// never grow the rail. The dots are drawn, not typed: a font ellipsis changes with the script and the fallback chain.
+#let clip-gutter = 7pt
+#let clip-w = rail-text-w - clip-gutter
+#let rail-line-h = 1.2 * rcontact
+#let rail-row-h = 5.2mm
+#let rail-natural-w(raw) = measure(text(size: rcontact, top-edge: "bounds", bottom-edge: "bounds")[#raw], width: 100000pt).width
+#let rail-fits(raw) = raw.contains(" ") or rail-natural-w(raw) <= rail-text-w
+// three circles, radius 0.56 pt, centres 1.42 pt apart, on a line 0.62 em below the top of the line box
+#let rail-dots(fill) = box(width: 3.96pt, height: 1.12pt)[
+  // physical left, not start: in an RTL rail the group would otherwise mirror and sit one pitch further in
+  #place(top + left, dx: 0pt, circle(radius: 0.56pt, fill: fill))
+  #place(top + left, dx: 1.42pt, circle(radius: 0.56pt, fill: fill))
+  #place(top + left, dx: 2.84pt, circle(radius: 0.56pt, fill: fill))
+]
+#let rail-clip(c) = {
   let raw = c.runs.map(r => r.text).join()
   let k = c.runs.at(0).at("kind", default: "")
-  let body = if raw.contains(" ") or measure(text(size: rbody)[#raw]).width <= rail-text-w { contact(c) } else { rail-break-token(raw) }
-  if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
+  let t = text(size: rcontact, top-edge: 0.8em, bottom-edge: 0.2em, fill: rail-muted)[#runstr(c.runs)]
+  let w = rail-natural-w(raw) + 1pt
+  // The cut follows the run's own direction, not the document's: an isolated LTR run starts at the box's physical left
+  // and overflows right, an isolated RTL run starts at the box's physical right and overflows left. The box and the dots
+  // move to the side the overflow happens on, so an Arabic contact line clips exactly like an English one.
+  let run-rtl = c.runs.at(0).at("dir", default: "ltr") == "rtl"
+  // the run starts at the clip box's start edge and overflows towards its cut edge: left for an LTR run, right for an
+  // RTL one. The offset is arithmetic on the clip box, so it does not depend on the paragraph direction.
+  let inner = box(width: w, height: rail-line-h)[#place(top + left, dx: if run-rtl { clip-w - w } else { 0pt }, t)]
+  let clipped = box(width: clip-w, height: rail-line-h, clip: true, inner)
+  let target = if k == "email" { "mailto:" + raw } else if k == "url" { if raw.starts-with("http") { raw } else { "https://" + raw } } else { none }
+  // Dots mark a clip, always. There is no suppression threshold and no direction exception: the clip box is 7 pt
+  // narrower than the column, so any clip hides at least 7 pt and a threshold could never fire.
+  let dot-dx = if run-rtl { 3.9pt - 1.98pt } else { rail-text-w - 3.9pt - 1.98pt }
+  let dots = place(top + left, dx: dot-dx, dy: 0.62 * rcontact - 0.56pt, rail-dots(rail-muted))
+  block(width: 100%, height: rail-line-h)[
+    #place(top + left, dx: if run-rtl { clip-gutter } else { 0pt }, if target == none { clipped } else { link(target)[#clipped] })
+    #dots
+  ]
+}
+#let rail-contact-line(c) = context {
+  let raw = c.runs.map(r => r.text).join()
+  if rail-fits(raw) {
+    let k = c.runs.at(0).at("kind", default: "")
+    let body = contact(c)
+    if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
+  } else { rail-clip(c) }
 }
 #let rail-contacts = block(above: 0pt, below: 0pt, width: 100%)[
-  #data.header.contacts.map(c => block(below: 1.6pt, width: 100%)[#text(size: rbody, fill: rail-muted)[#rail-contact-line(c)]]).join()]
+  #data.header.contacts.map(c => block(below: 0pt, width: 100%, height: rail-row-h)[#text(size: rbody, fill: rail-muted, top-edge: 0.8em, bottom-edge: 0.2em)[#rail-contact-line(c)]]).join()]
 #let rail-langs(s) = s.items.map(it => block(above: 2.5pt, below: 0pt, width: 100%)[
   #it.lines.map(l => if l.role == "title" { text(size: rbody, weight: "bold", fill: rail-fg, runstr(l.runs)) } else { text(size: rbody, fill: rail-muted, runstr(l.runs)) }).join(linebreak())]).join()
 #let rail-body = [
+  #set align(if isr { right } else { left })
   #if has-photo [
     #block(above: 0pt, below: 4mm, width: 100%)[#align(center, photo-box())]
   ]

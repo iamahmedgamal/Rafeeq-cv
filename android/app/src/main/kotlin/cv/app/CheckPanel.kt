@@ -66,6 +66,14 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
     }
     val locale = doc.cvs.firstOrNull { it.id == cvId }?.locale ?: "en"
 
+    fun pathLabel(p: String): String {
+        val seg = p.removePrefix("profile.").removePrefix("personal.")
+        vm.strings.find(env.lang, "ui.profile.$seg")?.let { return it }
+        vm.strings.find(env.lang, "section.$seg")?.let { return it }
+        if (seg == "experience.bullets") return vm.strings.find(env.lang, "ui.exp.bullets") ?: seg
+        return seg
+    }
+
     /**
      * What a finding is about, in words. The engine reports a path, and a path is not a place a person can look: the
      * SECTION_EMPTY finding said "this section is shown but has no content" and named no section at all. The subject is
@@ -83,14 +91,6 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             }
         }
         return pathLabel(p).takeIf { it.isNotBlank() && it != p && !it.contains('.') }
-    }
-
-    fun pathLabel(p: String): String {
-        val seg = p.removePrefix("profile.").removePrefix("personal.")
-        vm.strings.find(env.lang, "ui.profile.$seg")?.let { return it }
-        vm.strings.find(env.lang, "section.$seg")?.let { return it }
-        if (seg == "experience.bullets") return vm.strings.find(env.lang, "ui.exp.bullets") ?: seg
-        return seg
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(env.tokens.space("s3").dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -129,7 +129,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             }
             LinearProgressIndicator(
                 progress = r.completeness.percent / 100f,
-                trackColor = MaterialTheme.colorScheme.surfaceDim,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = env.t("ui.complete.label") + " " + r.completeness.percent + "%" },
             )
             if (r.completeness.missing.isNotEmpty()) {
@@ -204,7 +204,7 @@ private fun TokenChips(tokens: List<String>) {
         for (t in tokens) {
             Surface(
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceDim,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Text(t, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)

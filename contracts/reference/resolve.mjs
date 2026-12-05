@@ -193,6 +193,11 @@ export function resolve(doc, cvId, opts = {}) {
   return { schemaVersion: 1, locale: L, dir: D, page: cv.page || 'A4', templateId: cv.templateId, style, header, sections, footer, warnings };
 }
 // Logical lines a PDF extractor must return (in this order, as logical Unicode, not visual order).
+// The PDF text layer carries the unmarked form: the renderer drops combining marks in its projection
+// (engine-pdf/web/project.mjs) because this compiler draws a base+mark cluster as two glyphs that no extractor
+// reassembles, so a marked word arrives broken and duplicated. The model keeps the marks; these lines state what the
+// delivered text layer holds, which is what the contract checks. See template-spec.md, "Harakat in the PDF text layer".
+const stripMarks = s => s.replace(/[\u064B-\u065F\u0670]/g, '');
 export function expectedLines(r) {
   const j = runs => runs.map(x => x.text).join('');
   const out = [j(r.header.name)];
@@ -210,5 +215,5 @@ export function expectedLines(r) {
       for (const g of groups) { out.push(g.label + ':'); out.push(g.items.map(it => j(it.lines[0].runs)).join('  ·  ')); }
     } else for (const i of s.items) for (const l of i.lines) out.push(j(l.runs));
   }
-  return out;
+  return out.map(stripMarks);
 }

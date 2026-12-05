@@ -194,4 +194,51 @@ object RenderSnapshot {
     /** The fit level a stored block was computed at, or null when the document has no block. */
     fun levelOf(render: JsonObject?): Int? =
         (render?.get("fitLevel") as? JsonPrimitive)?.content?.toIntOrNull()
+
+    /**
+     * The block's required keys, exactly the contract's own list (contracts/resolved-cv.schema.json and cv.schema.json,
+     * `$defs/Render.required`). A test reads both schemas and fails if these lists drift apart, so the rule the engine
+     * enforces cannot quietly stop being the rule the contract states.
+     */
+    val REQUIRED_TOP = listOf("schema", "fitLevel", "templateId", "templateHash", "page", "size", "margins", "rail", "accent", "inputs")
+    private val REQUIRED_PAGE = listOf("width", "height")
+    private val REQUIRED_PAIR = listOf("ltr", "rtl")
+    private val REQUIRED_SIZE = listOf("name", "role", "contact", "sec", "track", "body", "lead", "secgap", "entrygap", "bulletgap")
+    private val REQUIRED_MARGINS = listOf("top", "bottom", "start", "end")
+    private val REQUIRED_RAIL = listOf("dropped", "width", "gap", "pad", "textWidth", "body", "contact")
+    private val REQUIRED_INPUTS = listOf("footer", "dir", "fontSizeScale")
+    private val REQUIRED_BAND = listOf("reversed", "fill", "padding", "outset", "insetTop", "insetBottom", "marginFloor", "sectionGapMul")
+
+    /**
+     * What a present block is missing, as dotted paths, empty when it may render. Unknown keys are never a problem:
+     * forward compatibility means a field a newer build wrote survives an older build, so only absence is refused.
+     */
+    fun problems(render: JsonObject): List<String> {
+        val bad = ArrayList<String>()
+        fun obj(path: String): JsonObject? {
+            var cur: JsonObject? = render
+            for (k in path.split('/')) if (k.isNotEmpty()) cur = cur?.get(k) as? JsonObject
+            return cur
+        }
+        fun req(path: String, keys: List<String>) {
+            val node = obj(path)
+            if (node == null) { bad.add(path); return }
+            for (k in keys) if (node[k] == null) bad.add(if (path.isEmpty()) k else "$path.$k")
+        }
+        req("", REQUIRED_TOP)
+        req("page", REQUIRED_PAGE)
+        req("size", REQUIRED_SIZE)
+        for (pair in listOf("name", "role", "sec", "lead")) req("size/$pair", REQUIRED_PAIR)
+        req("margins", REQUIRED_MARGINS)
+        // a dropped rail is the whole rail block; a rail that draws carries its numbers
+        val rail = obj("rail")
+        if (rail == null) bad.add("rail")
+        else if ((rail["dropped"] as? JsonPrimitive)?.content != "true") req("rail", REQUIRED_RAIL)
+        req("inputs", REQUIRED_INPUTS)
+        if (render["band"] != null) req("band", REQUIRED_BAND)
+        if ((render["schema"] as? JsonPrimitive)?.content?.toIntOrNull() != SCHEMA) bad.add("schema")
+        val level = (render["fitLevel"] as? JsonPrimitive)?.content?.toIntOrNull()
+        if (level == null || level < 0 || level > 3) bad.add("fitLevel")
+        return bad
+    }
 }

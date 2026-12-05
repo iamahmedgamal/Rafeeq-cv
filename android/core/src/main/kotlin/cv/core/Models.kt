@@ -137,6 +137,13 @@ interface ProfileItem {
 @Serializable data class ResolvedCv(
     val schemaVersion: Int, val locale: String, val dir: String, val page: String, val templateId: String,
     val style: JsonObject, val header: Header, val sections: List<ResolvedSection>, val footer: Footer, val warnings: List<Warning>,
+    /**
+     * The document's render-parameter block, carried through unchanged under its one name, `render` (STYLE-SURFACE-SPEC 6a,
+     * contracts 1.0.65). This model is the engine input, so the block reaches the renderer as the top-level `render` the
+     * contract declares, and nowhere else: there is no second name for it in the resolved output or in the engine input.
+     * Null on a document written before the block existed; the renderer then falls back to the template, as it always did.
+     */
+    val render: JsonObject? = null,
 )
 /** v1.0.43: words for "Page N of M", printed by the template only on CVs of 2 or more pages. */
 @Serializable data class Footer(val page: String, val of: String, val digitChars: String)

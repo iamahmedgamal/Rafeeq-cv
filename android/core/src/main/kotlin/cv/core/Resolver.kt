@@ -260,7 +260,9 @@ object Resolver {
             if (rawItems.isEmpty()) { warnings.add(Warning("empty_section_dropped", sv.id)); continue }
             sections.add(ResolvedSection(sv.id, kind, tr, rawItems))
         }
-        return ResolvedCv(1, l, d, cv.page ?: "A4", cv.templateId, JsonObject(style), header, sections, Footer(t("label.page"), t("label.pageOf"), toDigits("0123456789", digits)), warnings)
+        // v1.0.65: the document's render block goes through untouched, so the engine input carries it as top-level `render`.
+        // The resolver never reads or rebuilds it: the stored values are the ones a saved CV renders with.
+        return ResolvedCv(1, l, d, cv.page ?: "A4", cv.templateId, JsonObject(style), header, sections, Footer(t("label.page"), t("label.pageOf"), toDigits("0123456789", digits)), warnings, cv.render)
     }
 
     /** Logical lines a PDF extractor must return (same order as the reference). */

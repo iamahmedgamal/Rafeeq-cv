@@ -51,9 +51,18 @@ class TypstPdfEngine(private val template: String, private val fonts: List<ByteA
      * not touched - the editor, the JSON Resume export and the stored data keep every mark; only the typeset page and its
      * text layer carry the unmarked form, and the export screen discloses it (ui.export.marks).
      */
-    private fun data(r: ResolvedCv): String = Codec.json.encodeToString(
-        kotlinx.serialization.json.JsonElement.serializer(), projectForRender(Codec.resolvedToElement(r)),
-    )
+    private fun data(r: ResolvedCv): String {
+        // A block that is present must be complete: the contract refuses a partial block rather than filling a missing
+        // value with a default (contracts/resolved-cv.schema.json, $defs/Render). Refused here, before any compile, so the
+        // screen shows a reason instead of a document rendered from half a snapshot.
+        r.render?.let { b ->
+            val missing = cv.core.RenderSnapshot.problems(b)
+            if (missing.isNotEmpty()) throw PdfUnavailableException("render block incomplete: " + missing.joinToString())
+        }
+        return Codec.json.encodeToString(
+            kotlinx.serialization.json.JsonElement.serializer(), projectForRender(Codec.resolvedToElement(r)),
+        )
+    }
 
     /** Low-level: level 0, no fitting. [templateName] is ignored; the template comes from resolved.templateId. */
     override fun render(resolved: ResolvedCv, template: String): ByteArray = backend.render(this.template, data(resolved), 0, fonts).first

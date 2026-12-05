@@ -62,15 +62,19 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
     var showPreview by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     DisposableEffect(cvId) { onDispose { vm.snapshotNow(cvId) } }
+    // At a large system font the actions row squeezes the CV name in the bar until it reads "…name", which looks
+    // broken rather than short. Above 1.3 the export action moves into the overflow menu so the title keeps room.
+    val denseBar = LocalDensity.current.fontScale >= 1.3f
     Page(cv.name, back, actions = {
         val canUndo by vm.canUndo.collectAsState(); val canRedo by vm.canRedo.collectAsState()
         AppIconButton(AppIcons.Undo, env.t("ui.editor.undo"), { if (canUndo) vm.undoEdit() }, enabled = canUndo)
         AppIconButton(AppIcons.Redo, env.t("ui.editor.redo"), { if (canRedo) vm.redoEdit() }, enabled = canRedo)
         SaveBadge(save)
-        AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
+        if (!denseBar) AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
         Box {
             AppIconButton(AppIcons.Down, env.t("ui.common.more"), { menu = true })
             DropdownMenu(menu, { menu = false }) {
+                if (denseBar) DropdownMenuItem(text = { Text(env.t("ui.export.title")) }, onClick = { menu = false; go(Screen.Export(cvId)) })
                 DropdownMenuItem(text = { Text(env.t("ui.versions.title")) }, onClick = { menu = false; go(Screen.Versions(cvId)) })
                 DropdownMenuItem(text = { Text(env.t("ui.snapshots.title")) }, onClick = { menu = false; go(Screen.Snapshots(cvId)) })
             }
@@ -165,6 +169,31 @@ fun EyeToggle(shown: Boolean, label: String, onToggle: () -> Unit) {
     AppIconButton(if (shown) AppIcons.Eye else AppIcons.EyeOff, "$label: $state", onToggle)
 }
 
+/**
+ * One personal-details row. At the largest system font the "sensitive" note and the eye leave too little width for
+ * the field name, so the name gets its own line rather than breaking mid-word ("Nation / ality").
+ */
+@Composable
+private fun PersonalFieldRow(label: String, sensitive: Boolean, shown: Boolean, onToggle: () -> Unit) {
+    val env = LocalEnv.current
+    val dense = LocalDensity.current.fontScale >= 1.3f
+    if (dense) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(label)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (sensitive) { Muted(env.t("ui.cv.sensitive")); Box(Modifier.width(env.tokens.space("s2").dp)) }
+                EyeToggle(shown, label, onToggle)
+            }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            if (sensitive) Muted(env.t("ui.cv.sensitive"))
+            EyeToggle(shown, label, onToggle)
+        }
+    }
+}
+
 @Composable
 private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
     val env = LocalEnv.current
@@ -186,11 +215,9 @@ private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
                     "drivingLicense" to (p.drivingLicense != null), "address" to (p.address != null),
                 )
                 for ((f, has) in present) if (has) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(env.t("ui.field.$f"), Modifier.weight(1f))
-                        if (f in SchemaInfo.sensitive) Muted(env.t("ui.cv.sensitive"))
-                        val shown = Visibility.personalShown(cv, f)
-                        EyeToggle(shown, env.t("ui.field.$f")) { vm.edit(id) { Edit.setFieldVisible(it, id, "personal.$f", !shown) } }
+                    val shown = Visibility.personalShown(cv, f)
+                    PersonalFieldRow(env.t("ui.field.$f"), f in SchemaInfo.sensitive, shown) {
+                        vm.edit(id) { Edit.setFieldVisible(it, id, "personal.$f", !shown) }
                     }
                     if (f == "birthDate" && Visibility.personalShown(cv, f)) {
                         ChipRow(listOf("date", "year", "age").map { it to env.t("ui.cv.display.$it") }, cv.fields["personal.birthDate"]?.display ?: "date") { m ->

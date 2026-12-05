@@ -49,7 +49,10 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
             items(doc.cvs, key = { it.id }) { cv ->
                 SectionCard {
                     RowTitle(cv.name)
-                    Muted(env.t("ui.home.cvMeta", vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale, cv.templateId))
+                    // The template's human name in the UI language, never the internal look id: ids do not reach users.
+                    val langName = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
+                    val lookName = vm.strings.find(env.lang, "ui.template.${cv.templateId}")
+                    Muted(if (lookName != null) env.t("ui.home.cvMeta", langName, lookName) else langName)
                     // At a large system font the pair cannot share one line at phone width in every language:
                     // the primary would be squeezed under its label's width and break inside a word. Stack instead.
                     val duplicate = @Composable {

@@ -247,8 +247,32 @@
 #let rail-full = rail-est-lines <= rail-max-lines
 #let rail-sections = if rail-full { data.sections.filter(s => s.kind in ("skills", "languages")) } else { () }
 #let rail-heading(t) = block(above: 0pt, below: 2pt, breakable: false, width: 100%)[#text(size: rbody, weight: "bold", fill: rail-fg)[#t]]
+// A contact that is one unbroken token (a long URL or address) cannot wrap in a 50 mm rail, so it is broken inside the
+// column. The characters are untouched: only where the line turns over changes, exactly as a natural wrap would.
+#let rail-break-token(raw) = {
+  let cs = raw.clusters()
+  let out = ()
+  let i = 0
+  while i < cs.len() {
+    let lo = 1
+    let hi = cs.len() - i
+    while lo < hi {
+      let mid = calc.ceil((lo + hi) / 2)
+      if measure(text(size: rbody)[#cs.slice(i, i + mid).join()]).width <= rail-text-w { lo = mid } else { hi = mid - 1 }
+    }
+    out.push(cs.slice(i, i + lo).join())
+    i += lo
+  }
+  out.join(linebreak())
+}
+#let rail-contact-line(c) = context {
+  let raw = c.runs.map(r => r.text).join()
+  let k = c.runs.at(0).at("kind", default: "")
+  let body = if raw.contains(" ") or measure(text(size: rbody)[#raw]).width <= rail-text-w { contact(c) } else { rail-break-token(raw) }
+  if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
+}
 #let rail-contacts = block(above: 0pt, below: 0pt, width: 100%)[
-  #data.header.contacts.map(c => block(below: 1.6pt, width: 100%)[#text(size: rbody, fill: rail-muted)[#contact(c)]]).join()]
+  #data.header.contacts.map(c => block(below: 1.6pt, width: 100%)[#text(size: rbody, fill: rail-muted)[#rail-contact-line(c)]]).join()]
 #let rail-langs(s) = s.items.map(it => block(above: 2.5pt, below: 0pt, width: 100%)[
   #it.lines.map(l => if l.role == "title" { text(size: rbody, weight: "bold", fill: rail-fg, runstr(l.runs)) } else { text(size: rbody, fill: rail-muted, runstr(l.runs)) }).join(linebreak())]).join()
 #let rail-body = [

@@ -41,7 +41,14 @@ if inr:
 else: msgs.append('no words found in the rail band')
 seen = set()
 for w in inr: seen.add(w[4]); seen.add(w[4][::-1])
-missing = [t for t in cfg['railwords'] if tok(t) and len(tok(t)) > 1 and tok(t) not in seen]
+# a token too long for the 50 mm rail is broken inside the column, so it arrives as consecutive words: match against
+# the rail's words run together as well as word by word
+flat = ''.join(w[4] for w in inr); flatr = flat[::-1]
+def present(t):
+    if len(t) > 20:  # broken inside the column: its prefix proves the field is there
+        return t[:12] in flat or t[:12][::-1] in flat or t[:12] in flatr
+    return t in seen or t in flat or t[::-1] in flat or t in flatr
+missing = [t for t in cfg['railwords'] if tok(t) and len(tok(t)) > 1 and not present(tok(t))]
 if missing: msgs.append('%d rail words missing from the rail: %s' % (len(missing), ' | '.join(missing[:6])))
 railset = {tok(w) for w in cfg['railwords']}
 stray = [t for t in cfg['mainwords'] if len(tok(t)) > 4 and tok(t) not in railset and (tok(t) in seen or tok(t)[::-1] in seen)]

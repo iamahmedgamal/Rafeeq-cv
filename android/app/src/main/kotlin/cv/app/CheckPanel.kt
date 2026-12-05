@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import cv.core.assist.Finding
 import cv.core.assist.FindingsResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -107,7 +108,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
         return pathLabel(p).takeIf { it.isNotBlank() && it != p && !it.contains('.') }
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(env.tokens.space("s3").dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).testTag("check.scroll").padding(env.tokens.space("s3").dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton(env.t("ui.ats.open"), openAts, Modifier.fillMaxWidth())
         val r = res?.first
         // No `return@Column` here: an early return out of a composable lambda leaves the composer's group unbalanced and
@@ -170,16 +171,23 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
         // One card per problem, not per occurrence. Eighteen findings were three problems said six times each, and a
         // screen of identical cards reads as noise. Findings that say the same thing and want the same fix are one
         // card carrying the count, and the card opens to the places it was found in.
-        val groups = shown.groupBy { f -> f.messageKey + "\u0000" + (res?.second?.get(f.id) ?: "") }.values.toList()
+        // Dedupe on what is on the screen, not on the engine's message id. Two findings can carry different keys and
+        // still read as the same sentence with the same fix; a card keyed by the id showed the user the same card twice
+        // and called it eighteen findings. The rendered sentence plus the fix is the identity the user can see.
+        fun msgOf(f: Finding): String {
+            val raw = vm.strings.find(env.lang, f.messageKey)
+            val ps = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
+            return if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *ps)
+        }
+        fun fixOf(f: Finding): String = (res?.second?.get(f.id) ?: "").trim().replace(Regex("\\s+"), " ")
+        val groups = shown.groupBy { f -> msgOf(f) + "\u0000" + fixOf(f) }.values.toList()
         val visible = if (expanded) groups else groups.take(3)
         for (g in visible) {
             val f = g.first()
             SectionCard {
                 // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
                 findingSubject(f.path)?.let { RowTitle(it) }
-                val raw = vm.strings.find(env.lang, f.messageKey)
-                val params = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
-                Text(if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *params))
+                Text(msgOf(f))
                 if (g.size > 1) Muted(env.t("ui.check.occurs", g.size))
                 res?.second?.get(f.id)?.let { fix ->
                     // The fix is the action: it can be taken away from here and used. Dismiss, below, is the quietest
@@ -208,7 +216,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             if (expanded) {
                 QuietButton(env.t("ui.check.showLess"), { expanded = false }, Modifier.fillMaxWidth())
             } else {
-                QuietButton(env.t("ui.check.showAll", shown.size), { expanded = true }, Modifier.fillMaxWidth())
+                QuietButton(env.t("ui.check.showAll", shown.size), { expanded = true }, Modifier.fillMaxWidth().testTag("check.showAll"))
             }
         }
         // Fields the CV has not filled in yet. They are work, but not findings, so they come after the findings and

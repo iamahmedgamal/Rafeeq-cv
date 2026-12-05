@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -172,6 +174,24 @@ class ScreenHarnessTest {
             f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             println("harness: ${f.absolutePath} ${bmp.width}x${bmp.height} ${f.length()} bytes")
             assertTrue(f.length() > 1000, "png written for $name")
+            // A frame that does not contain the control is no evidence about the control. In the collapsed list the
+            // "Show all" button sits below the fold, so the show-all variant gets a second frame taken at the bottom of
+            // the panel. Swipes, not a scroll-to-node: the panel is a plain scrolling Column and a drag cannot fire a
+            // click on the way past.
+            if (name == "check" && tag == "-showall") {
+                val scroller = rule.onAllNodes(hasTestTag("check.scroll"))
+                repeat(8) {
+                    scroller[0].performTouchInput { swipeUp() }
+                    rule.waitForIdle()
+                }
+                val v2 = rule.activity.window.decorView
+                val b2 = Bitmap.createBitmap(v2.width, v2.height, Bitmap.Config.ARGB_8888)
+                v2.draw(Canvas(b2))
+                val f2 = File(outDir, "check-bottom.png")
+                f2.outputStream().use { b2.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                println("harness: ${f2.absolutePath} (scrolled to the end of the panel)")
+                assertTrue(f2.length() > 1000, "scrolled png written for check")
+            }
         }
     }
 

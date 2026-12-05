@@ -52,11 +52,9 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
         AppIconButton(Icons.Default.Settings, env.t("ui.settings.title"), { go(Screen.Settings) })
     }) { pad ->
         ListPage(pad) {
-            item {
-                // With a CV in the list the profile is one more thing to edit, not the hero: it is the rarest job on the
-                // screen and it sat where the daily one belongs. With no CV it stays the hero, because then it is the
-                // next step and there is nothing else to do.
-                if (doc.cvs.isEmpty()) {
+            // With no CV the profile is the hero, because then it is the next step and there is nothing else to do.
+            if (doc.cvs.isEmpty()) {
+                item {
                     SectionCard {
                         RowTitle(env.t("ui.home.profileCard"))
                         Muted(env.t("ui.home.profileHint"))
@@ -72,24 +70,6 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                             Chevron()
                         }
                     }
-                } else {
-                    SectionBlock {
-                        ClickRow({ go(Screen.Profile) }) {
-                            Text(env.t("ui.home.profileCard"), Modifier.weight(1f))
-                            Chevron()
-                        }
-                        Hairline()
-                        ClickRow({ go(Screen.CoverList) }) {
-                            Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
-                            Chevron()
-                        }
-                        Hairline()
-                        ClickRow({ go(Screen.Website) }) {
-                            Text(env.t("ui.home.website"), Modifier.weight(1f))
-                            Chevron()
-                        }
-                    }
-                    Hairline()
                 }
             }
             items(doc.cvs, key = { it.id }) { cv ->
@@ -128,6 +108,30 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PrimaryButton(env.t("ui.home.newCv"), { newName = true }, Modifier.weight(1f))
                     QuietButton(env.t("ui.home.importShort"), { go(Screen.ImportCv) }, Modifier.weight(1f))
+                }
+            }
+            // With a CV in the list the CVs own the top of the screen and these three are rows underneath them: the
+            // profile is one more thing to edit, not the hero, and the rarest job on the screen had the daily one's
+            // place. Same list, same shape, moved below the thing the screen is for.
+            if (doc.cvs.isNotEmpty()) {
+                item {
+                    SectionBlock {
+                        ClickRow({ go(Screen.Profile) }) {
+                            Text(env.t("ui.home.profileCard"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                        Hairline()
+                        ClickRow({ go(Screen.CoverList) }) {
+                            Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                        Hairline()
+                        ClickRow({ go(Screen.Website) }) {
+                            Text(env.t("ui.home.website"), Modifier.weight(1f))
+                            Chevron()
+                        }
+                    }
+                    Hairline()
                 }
             }
         }

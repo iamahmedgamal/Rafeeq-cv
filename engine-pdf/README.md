@@ -1,7 +1,7 @@
-# Engine build: contracts 1.0.62 / template 108bf253ff6c
+# Engine build: contracts 1.0.63 / template 108bf253ff6c
 Template: engine-pdf/web/template.typ
 Hash:     108bf253ff6c57f126bb919c5b829be7111190a989ccf7fea858fa3e82ba8a85 (see web/template.typ.sha256)
-Contracts: 1.0.62 (see CONTRACTS_VERSION)
+Contracts: 1.0.63 (see CONTRACTS_VERSION)
 
 This header is the only statement about this build and readmecheck.mjs enforces it against template.typ.sha256
 and CONTRACTS_VERSION. Sections below that name an older template or contracts version are the record of the
@@ -99,6 +99,7 @@ framecheck 102, photogate 2, railcheck 34. All OK.
 - timeline-1: 26 mm date rail with a hairline, dates in the rail as real grid cells so a break can never separate a date
   from its entry, role text in the main column, header full width above the rail.
 - headcheck now matches a wrapped line word by word on the same page (a date range wraps inside the rail).
+
 
 
 

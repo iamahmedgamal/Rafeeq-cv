@@ -24,10 +24,21 @@ out=$(mktemp)
 node cases.mjs > "$out" 2>&1 || { echo "FAILED: cases.mjs preflight"; cat "$out"; rm -f "$out"; echo "ALLGATES FAILED"; exit 1; }
 tail -1 "$out"
 gates=${ALLGATES_GATES:-"headcheck.mjs groupcheck.mjs casecheck.mjs rawcheck.mjs datecheck.mjs pagecheck.mjs framecheck.mjs inkcheck.mjs textcontrast.mjs photogate.mjs railcheck.mjs panelcheck.mjs font-guard-test.mjs"}
-for g in $gates; do
-  printf '== %s: ' "$g"
-  if node "$g" > "$out" 2>&1; then tail -1 "$out"; else echo "FAILED"; cat "$out"; fail=1; fi
+# One look at a time. A gate that renders all three default looks in one process holds three looks of PDFs and rasters at
+# once: headcheck at 36 cases x 3 looks was killed by the kernel at ~79 s and 1.9 GB on a small box (exit 137), so the
+# default sweep could not complete there. Chunking per look caps the ceiling at one look and makes the sweep safe to run
+# beside someone else s work. Same renders, same gates, smaller peak.
+templates=${ALLGATES_TPLS:-"clean-1 classic-1 compact-1"}
+runs=0; tfail=0
+for t in $templates; do
+  echo "== template $t"
+  for g in $gates; do
+    printf '== %s [%s]: ' "$g" "$t"; runs=$((runs+1))
+    if TPLS="$t" node "$g" > "$out" 2>&1; then tail -1 "$out"; else echo "FAILED"; cat "$out"; fail=1; tfail=$((tfail+1)); fi
+  done
+  echo "== template $t: $tfail of $runs gate runs failed so far"
 done
+echo "== gate runs: $runs across $templates"
 if [ "${SKIP_MARGIN:-0}" != "1" ]; then
   printf '== margin-all.sh: '
   if ./margin-all.sh > "$out" 2>&1; then tail -2 "$out"; else echo "FAILED"; cat "$out"; fail=1; fi

@@ -90,3 +90,40 @@ The default date format is "MMM YYYY" (month name and year, from `date.mmm.1..12
 - Text inside a colour fill is white, and it must clear 4.5:1 against the background it sits on. The gate is `engine-pdf/web/textcontrast.mjs`: word boxes come from the delivered PDF's text layer, colours from a 200 dpi raster, and each word is measured against the modal colour of its own row, so a word on a panel fill is measured against the fill and a word on paper against paper. The sampling box is inset 22% top and bottom, because a heading's word box contains the rule drawn under it and decoration must not stand in for glyphs. It runs every look against every template accent. Proven able to fail: Arabic headings painted #F7F7F7 fail 11 of 11 renders, and a summary painted ink on the twotone panel fails 11 of 11, both naming the word it cannot see.
 - A header panel holds its text inside its own fill. Measured on the twotone panel at levels 0 to 3 with a one-line and a five-line summary, the lowest white text row sits at least 1.8 mm above the panel's bottom edge, and the panel grows with the text instead of clipping it. The bottom inset keeps a 8 pt floor at level 3, where the decorative padding otherwise scales to 0.3.
 - The band panel outsets 6 pt past the text column on each side, so the panel edge lands at 12.4 mm and the text column stays at 15 mm. There is no ink-floor exemption for a full-bleed panel.
+
+## 16. The sidebar family (sidebar-1, sidebarcolour-1) — added 1.0.57
+
+A rail plus a main column. The rail is a second reading block, never a second column of roles.
+
+- Geometry is a margin pair, not a single number. Start margin 14 + 58 + 8 = 80 mm, end margin 14 mm. A4 leaves the
+  main column 116 mm, Letter 121.9 mm. The rail is 58 mm including 4 mm insets on all four sides, so its text width is
+  50 mm; the gutter is 8 mm. The rail sits at the start margin, the gutter after it, the main column on the end side.
+- The main column begins with the name and the role (a 3 pt gap between them when both are visible) and carries every
+  other section. The rail carries the header's contacts, one per line with no heading over them, then the skills section,
+  then the languages section, in resolved order within each group. Dates, job titles, employer lines and experience
+  bullets never enter the rail. `personal` stays in the main column. No empty heading is printed and no field is repeated.
+- The rail treatment is painted only where rail content exists, and only on page 1: on a continuation page the rail does
+  not repeat and the main column keeps its x-position for that direction. `sidebar-1` carries a 0.6 pt ink rule on the
+  rail's inline-end edge. `sidebarcolour-1` carries a solid fill in the look's own accent behind the 4 mm insets, no edge
+  rule, and the fill hugs the content: it runs from the top margin to 4 mm below the last rail item, inside the page
+  margin. A rail fill never bleeds to the paper edge; the 12 mm ink floor applies to it like any other mark.
+- Rail typography: 8.5 pt body, 8.5 pt bold section titles, no tracking and no small caps in either script, ink on paper
+  for `sidebar-1` and white on the fill for `sidebarcolour-1`. The section heading casing rule of section 41 applies: no
+  template changes the case of any string.
+- Vertical fit is decided from the data before layout, because the rail cannot flow to page 2. Estimated rail lines are
+  29 characters per line at 8.5 pt in 50 mm for both scripts, counted over the contacts, the skills and the languages,
+  plus 8 lines for a photo. Above 48 lines the skills and the languages print in the main column at their resolved
+  position, the rail keeps the contacts and the photo, and the engine reports `railOverflow`. A field is never dropped
+  and the rail is never clipped: a long rail moves sections, it does not lose them.
+- Reading order: the main column leads the text layer and the rail's words follow it, so the name stays the first word
+  of the document. A positional re-sort of the page (`pdftotext` default mode) reads the rail first in Arabic, because
+  the rail sits on the reading-start edge; that is the same parser limitation recorded for `pdftotext -raw`, and it is
+  what the "What an ATS sees" view must show.
+- Direction is one mirror, not a per-element flip: rail on the right, gutter on its left, edge rule on the rail's left
+  edge, rail text flush to its start inset, photo centred in the rail, main column on the left.
+- The photo sits at the top of the rail, centred, 26 mm circle by default, 4 mm above the first contact row, and the
+  standing rule holds: a photo never adds a page. Inside a fixed rail the photo shrinks to 14 mm and is then dropped and
+  reported; the rail wins over the photo, never the reverse.
+- Open: a contact token longer than the 50 mm rail (a long unbroken URL or email) overflows the rail today. H09-style
+  long addresses fail `railcheck.mjs` and must be fixed before this family ships: the rail has to break a long token
+  inside its own column without changing the characters in the text layer.

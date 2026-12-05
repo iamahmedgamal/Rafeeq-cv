@@ -188,7 +188,12 @@ object Edit {
 
     fun deleteCv(d: CvDocument, cvId: String) = d.copy(cvs = d.cvs.filter { it.id != cvId })
     fun renameCv(d: CvDocument, cvId: String, name: String) = mapCv(d, cvId) { it.copy(name = name) }
-    fun setTemplate(d: CvDocument, cvId: String, templateId: String) = mapCv(d, cvId) { it.copy(templateId = templateId) }
+    /**
+     * Applying a look also writes the render-parameter snapshot (STYLE-SURFACE-SPEC 6a), so the document keeps the values
+     * it will render with and a later template change cannot move it. One undo step: both fields change together.
+     */
+    fun setTemplate(d: CvDocument, cvId: String, templateId: String, render: kotlinx.serialization.json.JsonObject? = null) =
+        mapCv(d, cvId) { it.copy(templateId = templateId, render = render ?: it.render) }
     fun setCvLocale(d: CvDocument, cvId: String, locale: String) = mapCv(d, cvId) { it.copy(locale = locale) }
     fun setPage(d: CvDocument, cvId: String, page: String) = mapCv(d, cvId) { it.copy(page = page) }
 

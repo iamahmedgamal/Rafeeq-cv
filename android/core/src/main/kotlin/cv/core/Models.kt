@@ -112,6 +112,12 @@ interface ProfileItem {
     val preset: String? = null, val page: String? = null,
     /** Kept as a raw object: key order is part of the resolved output. */
     val style: JsonObject? = null,
+    /**
+     * The render-parameter snapshot (STYLE-SURFACE-SPEC 6a): every value this document rendered with, stored as literal
+     * values so a template change can never move a saved CV. Absent on documents written before it existed; unknown keys
+     * inside it are preserved on save. See [RenderSnapshot].
+     */
+    val render: JsonObject? = null,
     val sections: List<SectionView>,
     val fields: Map<String, FieldView> = emptyMap(),
     val overrides: Map<String, LText> = emptyMap(),

@@ -145,7 +145,7 @@ internal fun LookPicker(vm: AppViewModel, cv: CvView) {
                                 if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                 RoundedCornerShape(tk.radiusMd.dp),
                             )
-                            .clickable { vm.edit(cv.id) { Edit.setTemplate(it, cv.id, look) } }
+                            .clickable { vm.applyTemplate(cv.id, look) }
                             .semantics { contentDescription = label }
                             .padding(tk.space("s1").dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

@@ -7,6 +7,7 @@ import cv.core.Backup
 import cv.core.CoverLetter
 import cv.core.CoverLetters
 import cv.core.CvDocument
+import cv.core.CvView
 import cv.core.CvVersion
 import cv.core.Edit
 import cv.core.HistoryCodec
@@ -14,6 +15,7 @@ import cv.core.NamedSnapshot
 import cv.core.TrashedCv
 import cv.core.UndoStack
 import cv.core.Looks
+import cv.core.RenderSnapshot
 import cv.core.Resolver
 import cv.core.ResolvedCv
 import cv.core.SchemaInfo
@@ -29,6 +31,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import cv.core.PdfOptions
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 enum class SaveState { IDLE, SAVING, SAVED, FAILED }
 
@@ -103,7 +109,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             measureKey[cvId] = key
             setMeasure(cvId, state)
-            if (state is MeasureState.Done) setPages(cvId, state.pageCount)
+            if (state is MeasureState.Done) {
+                setPages(cvId, state.pageCount)
+                // the snapshot records the level it was computed at, so a change of level rewrites it: an export must never
+                // recompute a fit level for a document that already has one stored
+                val cv = _doc.value.cvs.firstOrNull { it.id == cvId }
+                if (cv != null && RenderSnapshot.levelOf(cv.render) != state.fitLevel) {
+                    val block = snapshotFor(cv, state.fitLevel)
+                    if (block != null) writeWithoutUndo(_doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it }), cvId)
+                }
+            }
         }
     }
 
@@ -190,6 +205,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scheduleSave()
     }
 
+    /** A write that is not a user edit (the render snapshot follows the measurement), so it must not add an undo step. */
+    private fun writeWithoutUndo(next: CvDocument, changedCv: String?) {
+        _doc.value = next
+        if (changedCv != null) dirtyCvs.add(changedCv)
+        writeDraft(next)
+        scheduleSave()
+    }
+
     private fun scheduleSave() {
         _save.value = SaveState.SAVING
         saveJob?.cancel()
@@ -242,6 +265,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val d = docJson(_doc.value)
         val r = assist.runChecks(d, cvId, _pages.value[cvId], jobText)
         return r to r.findings.mapNotNull { f -> assist.lineText(d, cvId, f.path)?.let { f.id to it } }.toMap()
+    }
+
+    private val templateText: String by lazy {
+        getApplication<Application>().assets.open("pdf/template.typ").bufferedReader().use { it.readText() }
+    }
+
+    private val pageMm: Map<String, Pair<Double, Double>> by lazy {
+        val page = kotlinx.serialization.json.Json.parseToJsonElement(tokensJson).jsonObject["page"]?.jsonObject ?: return@lazy emptyMap()
+        val out = LinkedHashMap<String, Pair<Double, Double>>()
+        for ((k, v) in page) {
+            val o = v.jsonObject
+            val w = o["w_mm"]?.jsonPrimitive?.doubleOrNull
+            val h = o["h_mm"]?.jsonPrimitive?.doubleOrNull
+            if (w != null && h != null) out[k] = w to h
+        }
+        out
+    }
+
+    /** The block this CV would render with at [level]; null when the template cannot be read as expected, and then nothing is written. */
+    fun snapshotFor(cv: CvView, level: Int): kotlinx.serialization.json.JsonObject? {
+        fun styleStr(k: String): String? = (cv.style?.get(k) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+        val accent = styleStr("accent") ?: tokens.templateColours[cv.templateId] ?: "#141414"
+        val scale = styleStr("fontSizeScale")?.toDoubleOrNull() ?: 1.0
+        return RenderSnapshot.build(
+            templateText = templateText, lookId = cv.templateId, marginsKey = styleStr("margins") ?: "normal",
+            level = level, footer = false, dir = dirOf(cv.locale), fontSizeScale = scale, accent = accent,
+            templateHash = app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, page = cv.page ?: "A4", pageMm = pageMm,
+        )
+    }
+
+    /**
+     * Apply a look. One undo step, and the document keeps the values it renders with: the snapshot is written here with the
+     * fit level this CV is currently measured at, and [measure] rewrites it when that level changes, so the export always
+     * renders the stored values and never recomputes them.
+     */
+    fun applyTemplate(cvId: String, templateId: String) {
+        val cv = _doc.value.cvs.firstOrNull { it.id == cvId } ?: return
+        val next = cv.copy(templateId = templateId)
+        val block = snapshotFor(next, RenderSnapshot.levelOf(cv.render) ?: 0)
+        edit(cvId) { Edit.setTemplate(it, cvId, templateId, block) }
     }
 
     fun resolved(cvId: String): ResolvedCv =

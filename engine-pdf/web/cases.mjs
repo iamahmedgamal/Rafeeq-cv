@@ -2,7 +2,7 @@
 // single place that decides where the resolved cases come from, and requireCases() exits non-zero with the named path
 // when the directory is missing or empty. Set CASES=<dir> to point at another corpus.
 import fs from 'node:fs'; import path from 'node:path';
-// Default: the case set that ships with this tree (web/cases, 36 resolved cases). It used to default to a working directory on one machine,
+// Default: the case set that ships with this tree (web/cases, 37 resolved cases). It used to default to a working directory on one machine,
 // which is a working directory on one machine and is not in the tarball - that is how a sweep over zero renders
 // reported green. CASES=<dir> still overrides.
 const here = path.dirname(new URL(import.meta.url).pathname);

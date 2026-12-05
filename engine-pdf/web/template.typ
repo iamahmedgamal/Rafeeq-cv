@@ -190,11 +190,33 @@
     ]
   }
 }
-#let contact(c) = {
+// Widest-prefix break for a token with no break opportunity (a long URL, email or unbroken address). The characters
+// are untouched: only where the line turns over changes, exactly as a natural wrap would. Used by the rail (50 mm of
+// text) and by the main column's contact line, which is where a 290-character address used to paint past the margin.
+#let break-token-to(raw, sz, avail) = {
+  let cs = raw.clusters()
+  let out = ()
+  let i = 0
+  while i < cs.len() {
+    let lo = 1
+    let hi = cs.len() - i
+    while lo < hi {
+      let mid = calc.ceil((lo + hi) / 2)
+      if measure(text(size: sz)[#cs.slice(i, i + mid).join()]).width <= avail { lo = mid } else { hi = mid - 1 }
+    }
+    out.push(cs.slice(i, i + lo).join())
+    i += lo
+  }
+  out.join(linebreak())
+}
+#let contact(c) = context {
   let k = c.runs.at(0).at("kind", default: "")
   let t = runstr(c.runs)
   let raw = c.runs.map(r => r.text).join()
-  if k == "phone" { box(t) } else if k == "email" { link("mailto:" + raw)[#t] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#t] } else { t }
+  // available width of the column this contact sits in (the band panel insets 6 pt each side)
+  let avail = page.width - 2 * mx - 12pt
+  let body = if raw.contains(" ") or measure(text(size: P.contact)[#raw]).width <= avail { t } else { break-token-to(raw, P.contact, avail) }
+  if k == "phone" { box(body) } else if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
 }
 #let has-photo = sys.inputs.at("photo", default: "0") == "1"
 #let pdef = (:).at("x", default: none)
@@ -228,7 +250,7 @@
 #let bset = if tpl == "creative-1" { 8pt } else { 6pt }
 // the panel keeps at least 1.5 mm of its own fill under the last line at every level: decorative padding scales with the
 // fit level, but a header band that lets the contact line touch its bottom edge is not a band
-#let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: 6.5pt * pad, bottom: calc.max(5pt * pad, 7pt)), outset: (x: bset), above: 0pt, below: 0pt)[#x]
+#let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: 6.5pt * pad, bottom: calc.max(5pt * pad, 9pt)), outset: (x: bset), above: 0pt, below: 0pt)[#x]
 #let with-photo-start(x) = if has-photo { grid(columns: (auto, 1fr), column-gutter: 10pt, align: horizon, photo-box(), x) } else { x }
 #let skill-section(s, sz: body, fg: ink, above: floor) = {
   // consecutive skills with the same group label share a label line ("Label:") and one keyword line; ungrouped skills are one inline list
@@ -269,22 +291,7 @@
 #let rail-heading(t) = block(above: 0pt, below: 2pt, breakable: false, width: 100%)[#text(size: rbody, weight: "bold", fill: rail-fg)[#t]]
 // A contact that is one unbroken token (a long URL or address) cannot wrap in a 50 mm rail, so it is broken inside the
 // column. The characters are untouched: only where the line turns over changes, exactly as a natural wrap would.
-#let rail-break-token(raw) = {
-  let cs = raw.clusters()
-  let out = ()
-  let i = 0
-  while i < cs.len() {
-    let lo = 1
-    let hi = cs.len() - i
-    while lo < hi {
-      let mid = calc.ceil((lo + hi) / 2)
-      if measure(text(size: rbody)[#cs.slice(i, i + mid).join()]).width <= rail-text-w { lo = mid } else { hi = mid - 1 }
-    }
-    out.push(cs.slice(i, i + lo).join())
-    i += lo
-  }
-  out.join(linebreak())
-}
+#let rail-break-token(raw) = break-token-to(raw, rbody, rail-text-w)
 #let rail-contact-line(c) = context {
   let raw = c.runs.map(r => r.text).join()
   let k = c.runs.at(0).at("kind", default: "")
@@ -324,7 +331,7 @@
 #set par(leading: L(P.lead) - (if lvl >= 1 { 0.08em } else { 0em }), spacing: P.bulletgap * gap, justify: false)
 #let tt-body = if tt-skip { data.sections.at(0).items.map(it => it.lines.map(l => runstr(l.runs)).join(" ")).join(parbreak()) } else { "" }
 #if tpl == "twotone-1" [
-  #block(width: 100%, fill: accent, inset: (x: 6pt, top: calc.max(9pt * pad, 4pt), bottom: calc.max(11pt * pad, 8pt)), outset: (x: 6pt), above: 0pt, below: 0pt)[
+  #block(width: 100%, fill: accent, inset: (x: 6pt, top: calc.max(9pt * pad, 4pt), bottom: calc.max(11pt * pad, 10.5pt)), outset: (x: 6pt), above: 0pt, below: 0pt)[
     #with-photo(masthead)
     #if tt-skip [
       #v(7pt * pad)

@@ -6,7 +6,7 @@ from PIL import Image
 png = sys.argv[1]
 im = Image.open(png).convert('RGB'); W, H = im.size; px = im.load(); mm = 200 / 25.4
 def white(c): return c[0] > 250 and c[1] > 250 and c[2] > 250
-def differs(c, f): return abs(c[0]-f[0]) > 12 or abs(c[1]-f[1]) > 12 or abs(c[2]-f[2]) > 12
+def differs(c, f): return abs(c[0]-f[0]) + abs(c[1]-f[1]) + abs(c[2]-f[2]) > 60
 ytop = None
 for y in range(H):
     if any(not white(px[x, y]) for x in range(int(W*0.1), int(W*0.9), 5)): ytop = y; break
@@ -25,7 +25,10 @@ xs = [x for x in range(W) if px[x, (y0 + y1)//2] == fill]
 if not xs: print('nopanel'); sys.exit(0)
 x0, x1 = xs[0] + 6, xs[-1] - 6
 last = None
-for y in range(y1 - 2, y0 + 1, -1):
-    if sum(1 for x in range(x0, x1, 2) if differs(px[x, y], fill)) >= 6: last = y; break
+# Descenders are thin: an Arabic tail can be 3 px wide at 200 dpi, so the row test counts every pixel and needs
+# only 2 hits. A 6-hit rule over every other pixel skipped descenders and reported clearance 0.5-0.7 mm too high
+# on twotone-1 (it read 1.8 mm where an independent ink measurement read 1.1 mm).
+for y in range(y1 - 1, y0, -1):
+    if sum(1 for x in range(x0, x1) if differs(px[x, y], fill)) >= 2: last = y; break
 if last is None: print('fill %s panel_mm %.1f clearance_mm 99.0' % (fill, (y1-y0)/mm)); sys.exit(0)
 print('fill %s panel_mm %.1f clearance_mm %.1f' % (fill, (y1-y0)/mm, (y1 - last)/mm))

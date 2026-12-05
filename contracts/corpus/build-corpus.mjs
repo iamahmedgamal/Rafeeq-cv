@@ -23,6 +23,11 @@ const ahmed = () => ({
 });
 const secs = (loc, extra = []) => [['summary', 'summary'], ['experience', 'experience'], ['education', 'education'], ['skills', 'skills'], ['languages', 'languages'], ['courses', 'courses'], ...extra].map(([id, kind], i) => ({ id, kind, visible: true, order: i }));
 const cases = {};
+// Two cases from the QA lane, kept in corpus/zz-cases so they are reviewable as source rather than buried in this
+// generator. Both are English copies of 02-en-experienced with the contacts swapped: a 92-character email and an
+// 82-character LinkedIn URL, and a 290-character unbroken address with no break opportunity at all. The second one is
+// the case that catches a column painting past the side margin when the widest-prefix break regresses.
+for (const f of ['zz-longtoken', 'zz-extreme']) cases[f] = JSON.parse(fs.readFileSync(path.join(here, 'zz-cases', f + '.json'), 'utf8'));
 const mk = (name, profile, cv, note) => { cases[name] = { schemaVersion: 1, profile, cvs: [cv], _note: note }; };
 mk('01-ar-experienced', ahmed(), { id: 'cv1', name: 'عربي', locale: 'ar', templateId: 'clean-1', preset: 'experienced', sections: secs('ar') }, 'Phone, C++, C#, .NET, %, Arabic-Indic digit, date ranges, mixed title, Latin company names.');
 mk('02-en-experienced', ahmed(), { id: 'cv1', name: 'English', locale: 'en', templateId: 'clean-1', preset: 'international', sections: secs('en'), style: { dateFormat: 'MMM YYYY' } }, 'LTR baseline.');

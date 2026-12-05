@@ -8,7 +8,11 @@ for (const f of fs.readdirSync('/tmp/adv2').filter(x => x.endsWith('.resolved.js
   for (const l of x.split('\n')) { const p = l.match(/<page width="([\d.]+)" height="([\d.]+)"/); if (p) { W = +p[1]; H = +p[2]; pg++; continue; } const w = l.match(/xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*)<\/word>/); if (w) words.push({ pg, W, H, x0: +w[1], y0: +w[2], x1: +w[3], y1: +w[4], t: w[5] }); }
   const multi = o.pageCount > 1;
   // top edge measured on ink (raster at 100 dpi): poppler word boxes add the font's ascent above the glyphs, which is not ink
-  for (let p = 1; p <= o.pageCount; p++) { const g = execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', p, '-l', p, '/tmp/mc.pdf'], { maxBuffer: 1 << 26 }); const mw = g.indexOf(10, g.indexOf(10, 3) + 1); const hdr = g.subarray(0, mw + 1).toString().split(/\s+/); const w = +hdr[1], hh = +hdr[2], d = g.subarray(mw + 1);
+  // Pages come from the PDF just parsed, not from the renderer's own count: when they disagree the loop asked pdftoppm
+  // for a page past the end, the child threw, and the whole gate died instead of failing. A crash is now a failure too.
+  const pdfPages = Math.max(1, pg);
+  if (pdfPages !== o.pageCount) { console.error('PAGE COUNT', f, t, m, fit, 'renderer says', o.pageCount, 'pdf has', pdfPages); }
+  for (let p = 1; p <= pdfPages; p++) { let g; try { g = execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', p, '-l', p, '/tmp/mc.pdf'], { maxBuffer: 1 << 26 }); } catch (e) { console.error('RASTER FAILED', f, t, m, fit, 'page', p); bad++; break; } const mw = g.indexOf(10, g.indexOf(10, 3) + 1); const hdr = g.subarray(0, mw + 1).toString().split(/\s+/); const w = +hdr[1], hh = +hdr[2], d = g.subarray(mw + 1);
     let row = -1; for (let y = 0; y < hh && row < 0; y++) for (let xx = 0; xx < w; xx++) if (d[y * w + xx] < 200) { row = y; break; } const tmm = row * 25.4 / 72; minTop = Math.min(minTop, tmm); if (tmm < 12 - 0.3) { bad++; if (bad < 8) console.error('TOP INK', f, t, m, fit, 'page', p, tmm.toFixed(1)); } }
   // footer words = the lowest text line of a page on multi-page docs: those below H-12mm
   for (const w of words) { const side = Math.min(mm(w.x0), mm(w.W - w.x1)), top = mm(w.y0), bot = mm(w.H - w.y1); const foot = multi && bot < 12;

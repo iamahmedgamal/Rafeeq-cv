@@ -1,5 +1,5 @@
 {
- "version": "1.0.60",
+ "version": "1.0.61",
  "inputs": {
   "resolver": "3ed91c6de7e2f552182ce6d633f43b293f00d281a87d5de84f769678a7370c72",
   "catalogAr": "ef05fd9072f5ae539eefcf9f5b2c783a3659d483c4ebccaf76cacb08cd9c4499",
@@ -30,6 +30,10 @@
   "corpus/expected/10-en-skill-groups.resolved.json": "5a85696221cf8a27c0901a024469c4bf84bd99797b72997d39086d34f850946e",
   "corpus/expected/11-ar-skill-groups.lines.json": "43751515ce5458854893814ab9f293cf96a008d59fe34ea0ed85c913dee3dc5a",
   "corpus/expected/11-ar-skill-groups.resolved.json": "4703ba275b5de35883399fd6ecc27ab308d50e113a8ed0e46cc91134f9ff9fd7",
+  "corpus/expected/zz-extreme.lines.json": "1ab52895383351a3069b857c63038a167617f79d2597ddc6ba0cc54c55c68b97",
+  "corpus/expected/zz-extreme.resolved.json": "f91703c6ccb76c41ec2695b7dd44d642a1b4fd24a174a239a464d4833f0be152",
+  "corpus/expected/zz-longtoken.lines.json": "3be471bc992a180412013430a6a31d9857cefda8f945e1d9f31cc84f7231ceac",
+  "corpus/expected/zz-longtoken.resolved.json": "e207887a5f83551eeabf57b3c62fee29e458cd69d34f4b75e08ac560c5fb9d4c",
   "parity-cases/expected/H09-ar-personal-details.resolved.json": "d446e8eec958d587432c34bf45b6e94f2b4cac33e4a8069181922049e2f546b7",
   "parity-cases/expected/H09-en-personal-details.resolved.json": "328216a3e3b7f30e62cb80e15a92fd316ee78831c0be21ee610cdf1e7f743ec3",
   "parity-cases/expected/T01-number-range.resolved.json": "0625231b6ccdd09a846a665f86a7ed183322c79e6e7f06c93322207edb883087",

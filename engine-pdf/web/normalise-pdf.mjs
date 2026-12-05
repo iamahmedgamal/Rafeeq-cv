@@ -14,6 +14,7 @@
 //   5. xmp:ModifyDate (XMP packet)
 //   6. xmpMM:InstanceID (XMP packet)
 //   7. xmpMM:DocumentID (XMP packet)
+//   8. the tpl-<12 hex> template tag in /Keywords (see the comment at its mask: it moves with every template edit)
 // Every other byte, including all page content streams, fonts, and layout, is hashed as is.
 //
 // usage:
@@ -29,6 +30,12 @@ const MASKS = [
   ['ModDate', /\/ModDate\s*\(D:[^)]*\)/g, '/ModDate (D:MASKED)'],
   ['ID', /\/ID\s*\[\s*<[^>]*>\s*<[^>]*>\s*\]/g, '/ID [<MASKED><MASKED>]'],
   ['ID', /\/ID\s*\[\s*\([^)]*\)\s*\([^)]*\)\s*\]/g, '/ID [(MASKED)(MASKED)]'],
+  // /Keywords carries "tpl-<first 12 hex of the template sha256>" (the engine stamps which template made the file). It is stable for a
+  // given template but changes with every template edit, so across two template revisions it differs on every file whatever the layout
+  // did, and a comparison would report every look as changed. It is masked here, in the tool, so a digest says only whether the
+  // rendered document differs. It is NOT in REQUIRED: a file with no tag still digests. To prove which template made a file, read
+  // /Keywords directly; do not use this digest for that.
+  ['tpl-tag', /tpl-[0-9a-f]{12}/g, 'tpl-MASKED'],
   ['xmp:CreateDate', /<xmp:CreateDate>[^<]*<\/xmp:CreateDate>/g, '<xmp:CreateDate>MASKED</xmp:CreateDate>'],
   ['xmp:ModifyDate', /<xmp:ModifyDate>[^<]*<\/xmp:ModifyDate>/g, '<xmp:ModifyDate>MASKED</xmp:ModifyDate>'],
   ['xmpMM:InstanceID', /<xmpMM:InstanceID>[^<]*<\/xmpMM:InstanceID>/g, '<xmpMM:InstanceID>MASKED</xmpMM:InstanceID>'],

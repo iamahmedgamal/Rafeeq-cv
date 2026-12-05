@@ -1,7 +1,7 @@
-# Engine build: contracts 1.0.61 / template 3a92eb78120a
+# Engine build: contracts 1.0.62 / template 3a92eb78120a
 Template: engine-pdf/web/template.typ
 Hash:     3a92eb78120a99d56652c5ae61bd0d69b44579dd419d0c5f51f3f82d38b05cfc (see web/template.typ.sha256)
-Contracts: 1.0.61 (see CONTRACTS_VERSION)
+Contracts: 1.0.62 (see CONTRACTS_VERSION)
 
 This header is the only statement about this build and readmecheck.mjs enforces it against template.typ.sha256
 and CONTRACTS_VERSION. Sections below that name an older template or contracts version are the record of the
@@ -42,9 +42,15 @@ and for the seven family-1 looks. This build adds looks and gates on top:
 
 ## Looks
 
-Built and gated: clean-1, classic-1, compact-1 (shipped); minimal-1, executive-1, boldheaders-1, magazine-1,
-cards-1, marker-1, framed-1 (family 1); band-1, bandcolour-1, twotone-1, creative-1, organised-1 (family 2).
-Not built: sidebar-1, sidebarcolour-1, timeline-1, tabular-1, institutional-1.
+Looks in this build (readmecheck.mjs keeps this line equal to the template registry): band-1, bandcolour-1, boldheaders-1, cards-1, classic-1, clean-1, compact-1, creative-1, executive-1, framed-1, magazine-1, marker-1, minimal-1, organised-1, sidebar-1, sidebarcolour-1, tabular-1, timeline-1, twotone-1
+
+The registry in web/template.typ is the list; this line is a copy of it and the gate fails if the two disagree, so a
+look added or dropped from the template cannot leave a stale claim here. The contracts side is checked too when the
+contracts tree sits beside the engine: every look the engine carries must be named in contracts/tokens.json and every
+look the contract names must be in the registry.
+
+institutional-1 is not in the contract and does not render: Typst fails it with "cannot access fields on type none"
+on every case. It is not part of this build, no gate covers it, and it returns to the contract with its first render.
 organised-1 passes every gate above, but its Arabic page has been looked at once, so treat its RTL spacing as
 unconfirmed until the next build.
 
@@ -93,6 +99,7 @@ framecheck 102, photogate 2, railcheck 34. All OK.
 - timeline-1: 26 mm date rail with a hairline, dates in the rail as real grid cells so a break can never separate a date
   from its entry, role text in the main column, header full width above the rail.
 - headcheck now matches a wrapped line word by word on the same page (a date range wraps inside the rail).
+
 
 
 

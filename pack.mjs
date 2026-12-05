@@ -1,9 +1,14 @@
-// Packs the contracts tree into cv-contracts-<version>.tar.gz, the artifact every lane consumes, and verifies a
+// Packs the contracts tree into cv-contracts-v<version>.tar.gz, the artifact every lane consumes, and verifies a
 // packed tar against the tree. The point is that the tar can be rebuilt from the repo by anyone and that a tar whose
 // version disagrees with the tree is red, not indistinguishable from a good one.
 //
-//   node pack.mjs                 build dist/cv-contracts-<version>.tar.gz
+//   node pack.mjs                 build dist/cv-contracts-v<version>.tar.gz
 //   node pack.mjs --check <tar>   verify a tar against the tree (exit 1 on any disagreement)
+//
+// Entry count, the one convention both sides print: a tar entry is one line of `tar -tzf`. The archive carries the
+// top-level directory as an entry of its own, so entries = files + 1. pack.mjs prints "N files + 1 directory entry
+// = N+1 tar entries" and never a bare number, so a count from here and a count from an integrator's script compare
+// without either side guessing which convention the other used.
 //   node pack.mjs --out <path>    build to a specific path
 //
 // Checks, in both modes:
@@ -50,14 +55,14 @@ function inspect(tar) {
   if (nameV !== version) bad.push(`tar file name says ${nameV}, contracts/VERSION says ${version}`);
   if (innerV !== version) bad.push(`tar root VERSION is ${innerV}, contracts/VERSION says ${version}`);
   if (innerCv !== engineCv) bad.push(`tar root CONTRACTS_VERSION is ${innerCv}, engine-pdf/CONTRACTS_VERSION says ${engineCv}`);
-  return { list, bad };
+  return { list, bad, top };
 }
 
 if (tarArg) {
   if (!fs.existsSync(tarArg)) { console.error('PACK: no such tar: ' + tarArg); process.exit(1); }
-  const { list, bad } = inspect(tarArg);
+  const { list, bad, top } = inspect(tarArg);
   if (bad.length) { for (const b of bad) console.error('PACK: ' + b); console.error('PACK CHECK FAILED'); process.exit(1); }
-  console.log(`PACK CHECK OK (${path.basename(tarArg)}: ${list.length} entries, VERSION ${version}, CONTRACTS_VERSION ${engineCv})`);
+  console.log(`PACK CHECK OK (${path.basename(tarArg)}: ${list.length - top.length} files + ${top.length} directory entry = ${list.length} tar entries, VERSION ${version}, CONTRACTS_VERSION ${engineCv})`);
 } else {
   const out = outArg || path.join(root, 'dist', `cv-contracts-v${version}.tar.gz`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -67,7 +72,7 @@ if (tarArg) {
   fs.writeFileSync(path.join(dir, 'CONTRACTS_VERSION'), engineCv + '\n');
   execFileSync('tar', ['-czf', out, '-C', stage, `cv-contracts-v${version}`]);
   fs.rmSync(stage, { recursive: true, force: true });
-  const { list, bad } = inspect(out);
+  const { list, bad, top } = inspect(out);
   if (bad.length) { for (const b of bad) console.error('PACK: ' + b); console.error('PACK FAILED (the tar that was just built disagrees with the tree)'); process.exit(1); }
-  console.log(`PACK OK (${out}: ${list.length} entries, VERSION ${version}, CONTRACTS_VERSION ${engineCv})`);
+  console.log(`PACK OK (${out}: ${list.length - top.length} files + ${top.length} directory entry = ${list.length} tar entries, VERSION ${version}, CONTRACTS_VERSION ${engineCv})`);
 }

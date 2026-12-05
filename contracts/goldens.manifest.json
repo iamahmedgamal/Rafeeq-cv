@@ -1,10 +1,10 @@
 {
- "version": "1.0.61",
+ "version": "1.0.62",
  "inputs": {
   "resolver": "3ed91c6de7e2f552182ce6d633f43b293f00d281a87d5de84f769678a7370c72",
   "catalogAr": "ef05fd9072f5ae539eefcf9f5b2c783a3659d483c4ebccaf76cacb08cd9c4499",
   "catalogEn": "e4c21d4b911ace3ad880ff1a8f8cba247f40243bc850a174046b08a8a7ce20c0",
-  "tokens": "fb12b08b1673120fbe84984e128d56895aced76f5dd39171082d9f2b07dafd91",
+  "tokens": "43efbf9e07d5e000cc7ccd0aba89f9c6f6fcb9eb662bce1f7f34ca598858ca28",
   "fontsLock": "42ad30de40dcbe32a9599613befbbb6491ca084a7d993d1c005267aad42e97e5"
  },
  "files": {

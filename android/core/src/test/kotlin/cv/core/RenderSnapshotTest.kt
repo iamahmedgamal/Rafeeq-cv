@@ -89,6 +89,32 @@ class RenderSnapshotTest {
         assertEquals("ltr", s(b, "inputs.dir"))
     }
 
+    /**
+     * The block is built by reading the template text. A template that stops parsing must fail here rather than return null
+     * in production, where a null block is silent: the document keeps its old block, or gets none at all.
+     */
+    @Test fun theTemplateParsesIntoTheTableTheBlockIsBuiltFrom() {
+        val t = assertNotNull(RenderSnapshot.parse(text), "template.typ must parse, or no document ever gets a block")
+        assertEquals(19, t.looks.size, "every look in the P table")
+        assertEquals(58.0, t.railWidthMm, 0.0001); assertEquals(8.0, t.railGapMm, 0.0001); assertEquals(4.0, t.railPadMm, 0.0001)
+        assertEquals("8.5pt", t.railBody); assertEquals("8.5pt", t.railContact)
+        assertEquals(setOf("band-1", "bandcolour-1", "creative-1"), t.bandLooks)
+        assertEquals(setOf("bandcolour-1", "twotone-1"), t.reversedLooks)
+        assertEquals(0.5, t.bandSectionGapMul, 0.0001)
+        assertEquals(15.0, t.marginFloorsMm["cards-1"] ?: 0.0, 0.0001)
+        assertEquals(12.3, t.marginFloorsMm["boldheaders-1"] ?: 0.0, 0.0001)
+        assertEquals(14.5, t.bandMarginFloorMm, 0.0001)
+        assertEquals("0pt", t.bandPanelInset)
+    }
+
+    /** The template keeps its own side floor above the level-2 collapse, so the stored value has to carry it too. */
+    @Test fun theSideFloorSurvivesTheLevelCollapse() {
+        assertEquals("14.5mm", s(assertNotNull(build("band-1", level = 2)), "margins.end"), "band look floor beats min(mx0, 12mm)")
+        assertEquals("14.5mm", s(assertNotNull(build("twotone-1", level = 3)), "margins.end"), "twotone-1 shares the band floor")
+        assertEquals("12.3mm", s(assertNotNull(build("magazine-1", level = 2)), "margins.end"), "a colour look keeps its own 12.3mm")
+        assertEquals("12mm", s(assertNotNull(build("clean-1", level = 2)), "margins.end"), "a look with no floor collapses to 12mm")
+    }
+
     @Test fun bandNumbersAreTheDerivedOnes() {
         val band = assertNotNull(build("band-1"))
         assertEquals("#F2F2F2", s(band, "band.fill"))

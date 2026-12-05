@@ -43,10 +43,19 @@ object RenderSnapshot {
         Regex("$key:\\s*\\(([^,]+),\\s*([^)]+)\\)").find(s)?.let { it.groupValues[1].trim() to it.groupValues[2].trim() }
     private fun scalar(s: String, key: String): String? =
         Regex("$key:\\s*([0-9.]+(?:pt|em|mm)?)").find(s)?.groupValues?.get(1)
-    private fun mm(s: String, key: String): Double? =
-        Regex("#let $key = ([0-9.]+)mm").find(s)?.groupValues?.get(1)?.toDoubleOrNull()
-    private fun q(s: String, key: String): String? =
-        Regex("#let $key = ([0-9.]+(?:pt|em))").find(s)?.groupValues?.get(1)
+    /** The right-hand side of the `#let key = ...` line, or null when the template has no such line. */
+    private fun decl(s: String, key: String): String? =
+        Regex("(?m)^#let ${Regex.escape(key)} = (.*)$").find(s)?.groupValues?.get(1)
+    /**
+     * Every number+unit literal on that line, in order. The template's constants now read the block when there is one and
+     * fall back to their own literal when there is not (`#let rail-w = if rail-stored { ... } else { 58mm }`), so the
+     * literal the snapshot needs is the last one on the line - the value a document without a block renders with. Reading
+     * it this way means a template that learns to read one more value does not silently stop producing blocks.
+     */
+    private fun lits(s: String, key: String): List<String> =
+        decl(s, key)?.let { Regex("[0-9.]+(?:pt|em|mm)").findAll(it).map { m -> m.value }.toList() } ?: emptyList()
+    private fun mm(s: String, key: String): Double? = lits(s, key).lastOrNull { it.endsWith("mm") }?.dropLast(2)?.toDoubleOrNull()
+    private fun q(s: String, key: String): String? = lits(s, key).lastOrNull { it.endsWith("pt") || it.endsWith("em") }
 
     fun parse(text: String): Template? {
         val looks = LinkedHashMap<String, Look>()
@@ -72,8 +81,10 @@ object RenderSnapshot {
         val railPad = mm(text, "rail-pad") ?: return null
         val railBody = q(text, "rbody") ?: return null
         val railContact = q(text, "rcontact") ?: return null
+        // `#let band-look = if rb != none { "band" in rb } else { tpl in ("band-1", ...) }`: the else branch is the family
         fun family(name: String): Set<String> {
-            val m = Regex("#let $name = tpl in \\(([^)]*)\\)").find(text) ?: return emptySet()
+            val line = decl(text, name) ?: return emptySet()
+            val m = Regex("tpl in \\(([^)]*)\\)").find(line) ?: return emptySet()
             return m.groupValues[1].split(',').map { it.trim().trim('"') }.filter { it.isNotEmpty() }.toSet()
         }
         val bandLooks = family("band-look")
@@ -88,8 +99,9 @@ object RenderSnapshot {
             for (id in m.groupValues[3].split(',').map { it.trim().trim('"') }.filter { it.isNotEmpty() }) floors[id] = v
             if (m.groupValues[1].startsWith("band-look")) bandFloor = v
         }
-        val gapMul = Regex("if band-look and idx == 1 \\{ ([0-9.]+) \\}").find(text)?.groupValues?.get(1)?.toDoubleOrNull() ?: 1.0
-        val inset = Regex("insets ([0-9.]+) ?pt each side").find(text)?.groupValues?.get(1)?.let { "${it}pt" } ?: "6pt"
+        val gapMul = Regex("if band-look and (?:idx == 1|first) \\{ ([0-9.]+) \\}").find(text)?.groupValues?.get(1)?.toDoubleOrNull() ?: 1.0
+        // the band panel's padding: `#let bpad = if ... { ptv(rb.band.padding) } else { 0pt }`, so the else literal is it
+        val inset = lits(text, "bpad").lastOrNull { it.endsWith("pt") } ?: "6pt"
         return Template(looks, railW, railGap, railPad, railBody, railContact, bandLooks, reversed, floors, bandFloor, gapMul, inset)
     }
 
@@ -133,15 +145,17 @@ object RenderSnapshot {
         val off = when (marginsKey) { "compact" -> -3.0; "relaxed" -> 4.0; else -> 0.0 }
         val mx0 = Math.max(12.0, raw.marginMm + off)
         val mxb = if (level >= 2) Math.min(mx0, 12.0) else mx0
-        val floor = t.marginFloorsMm[lookId] ?: 0.0
+        // the template's own side floor: `tpl == "cards-1"` 15mm, band looks and twotone-1 14.5mm, the colour looks 12.3mm
+        val floor = t.marginFloorsMm[lookId] ?: if (lookId in t.bandLooks || lookId == "twotone-1") t.bandMarginFloorMm else 0.0
         val side = if (floor > 0) Math.max(mxb, floor) else mxb
         val hasRail = lookId in t.railLooks
         val start = side + if (hasRail) t.railWidthMm + t.railGapMm else 0.0
         val my = if (level >= 2) 12.0 else Math.max(12.0, mx0 - 4.0)
         val top = my + if (level >= 3) 0.3 else 1.0
         val bottom = my + if (footer) 5.2 else 1.2
-        val bandPad = Regex("#let bpad = ([0-9.]+pt)").find(templateText)?.groupValues?.get(1)
-        val bandOutset = Regex("#let bset = if tpl == .creative-1. \\{ ([0-9.]+pt) \\} else \\{ ([0-9.]+pt) \\}").find(templateText)
+        val bandPad = lits(templateText, "bpad").lastOrNull { it.endsWith("pt") }
+        // `#let bset = if ... { ... } else if tpl == "creative-1" { 8pt } else { 6pt }`: the two literals, creative first
+        val outsets = lits(templateText, "bset").filter { it.endsWith("pt") }
         val (w, h) = pageMm[page] ?: pageMm["A4"] ?: (210.0 to 297.0)
 
         return buildJsonObject {
@@ -176,7 +190,7 @@ object RenderSnapshot {
                 // band-fill: accent for bandcolour-1, #EDEDED for creative-1, #F2F2F2 otherwise
                 put("fill", JsonPrimitive(if (lookId == "bandcolour-1") accent else if (lookId == "creative-1") "#EDEDED" else "#F2F2F2"))
                 put("padding", JsonPrimitive(bandPad ?: "0pt"))
-                put("outset", JsonPrimitive(if (lookId == "creative-1") (bandOutset?.groupValues?.get(1) ?: "8pt") else (bandOutset?.groupValues?.get(2) ?: "6pt")))
+                put("outset", JsonPrimitive(if (lookId == "creative-1") (outsets.getOrNull(0) ?: "8pt") else (outsets.getOrNull(1) ?: "6pt")))
                 // the panel insets scale with the fit level's pad: 1.0 at levels 0-2, 0.3 at level 3
                 val padF = if (level >= 3) 0.3 else 1.0
                 put("insetTop", JsonPrimitive(fmt(Math.round(6.5 * padF * 100.0) / 100.0) + "pt"))

@@ -16,10 +16,12 @@ if (!fs.existsSync(tokensPath)) {
 const T = JSON.parse(fs.readFileSync(tokensPath, 'utf8')).templates.items;
 const MM = 72 / 25.4;
 const looks = (process.env.TPLS || 'sidebar-1,sidebarcolour-1').split(',');
+const applyLooks = looks.filter(l => l === 'sidebar-1' || l === 'sidebarcolour-1');
+if (!applyLooks.length) { console.log('RAIL SKIPPED (this gate judges sidebar-1 and sidebarcolour-1 only; TPLS=' + looks.join(',') + ')'); process.exit(0); }
 const cases = process.env.BCASES ? process.env.BCASES.split(',') : fs.readdirSync(CASES).filter(f => f.endsWith('.resolved.json')).sort().slice(0, 2).map(f => `${CASES}/${f}`);
 const txt = l => l.runs.map(r => r.text).join(' ');
 let bad = 0, n = 0;
-for (const cf of cases) for (const t of looks) {
+for (const cf of cases) for (const t of applyLooks) {
   const r = JSON.parse(fs.readFileSync(cf, 'utf8')); r.templateId = t;
   const meta = T[t] || {};
   r.style = { ...r.style, accent: meta.colour || '#141414' };

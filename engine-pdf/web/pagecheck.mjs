@@ -1,8 +1,10 @@
 // Page-number gate: a PDF of N>=2 pages carries "<page> k <of> N" on every page k (digits per the CV's digit setting, words from the resolved footer); a 1-page PDF carries none.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
-const dirs = ['/downloads/cvapp/contracts/corpus/expected/', '/downloads/cvapp/contracts/parity-cases/expected/', '/tmp/adv2/']; let n = 0, multi = 0, bad = 0;
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
+const dirs = ['/downloads/cvapp/contracts/corpus/expected/', '/downloads/cvapp/contracts/parity-cases/expected/', CASES + '/']; let n = 0, multi = 0, bad = 0;
 const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json') && !(d === '/tmp/adv2/' && /^(\d|H09)/.test(x)) && new RegExp(process.env.PFX || '.').test(x))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const fit of ['none', 'auto']) {
+for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json') && !(d === CASES + '/' && /^(\d|H09)/.test(x)) && new RegExp(process.env.PFX || '.').test(x))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const fit of ['none', 'auto']) {
   const r = JSON.parse(fs.readFileSync(d + f, 'utf8')); r.templateId = t; const o = await renderPdf(r, fit === 'auto' ? { fit: 'auto', target: 2 } : { fit: 'none' }); fs.writeFileSync('/tmp/pc.pdf', o.pdf); n++;
   const dg = k => String(k).split('').map(c => r.footer.digitChars[+c]).join(''); if (o.pageCount > 1) multi++;
   for (let p = 1; p <= o.pageCount; p++) {

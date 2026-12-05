@@ -1,7 +1,9 @@
 // Frame-start gate (v1.0.54): the leftmost word box on every page sits at the same offset from the page edge, within 1 mm. A boxed entry must not shift the text column relative to an unboxed paragraph.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const TPLS = (process.env.TPLS || 'clean-1').split(',');
-const dirs = (process.env.CASE_DIRS || '/tmp/adv2/').split(',');
+const dirs = (process.env.CASE_DIRS || CASES + '/').split(',');
 const MARGINS = (process.env.MARGINS || 'normal,compact,relaxed').split(',');
 const TOL = +(process.env.TOL || 1.0), PX = 25.4 / 72;
 let n = 0, bad = 0, worst = 0;
@@ -23,4 +25,5 @@ for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).fi
   }
 console.log('worst frame-start spread', worst.toFixed(2) + 'mm');
 if (bad || !n) { console.error(bad + ' frame drifts in ' + n + ' renders'); process.exit(1); }
+if (!n) { console.error('ZERO RENDERS: this gate examined nothing, so it has nothing to report. Case directory: ' + CASES + '. A sweep over zero renders is a failure, not a pass.'); process.exit(1); }
 console.log('FRAME START OK (' + n + ' renders, leftmost word box within ' + TOL + ' mm on every page)');

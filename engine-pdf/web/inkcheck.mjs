@@ -1,8 +1,10 @@
 // Ink gate (v1.0.48): measured on the delivered PDF's pixels, not font boxes. Body and decorative ink stay >= 12 mm from the left, right and top edges; the bottom band is exempt by name for the footer but must stay >= 8 mm from the bottom edge.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const TPLS = (process.env.TPLS || 'clean-1,classic-1,compact-1').split(',');
 const MARGINS = (process.env.MARGINS || 'normal').split(',');
-const dirs = (process.env.CASE_DIRS || '/tmp/adv2/').split(',');
+const dirs = (process.env.CASE_DIRS || CASES + '/').split(',');
 const DPI = +(process.env.DPI || 200), PXMM = DPI / 25.4, DARK = +(process.env.DARK || 235);
 const pgm = buf => { let i = 0, tok = []; const next = () => { while (buf[i] === 32 || buf[i] === 10 || buf[i] === 13 || buf[i] === 9) i++; let s = i; while (i < buf.length && ![32,10,13,9].includes(buf[i])) i++; return buf.toString('latin1', s, i); };
   if (next() !== 'P5') throw new Error('not P5'); const w = +next(), h = +next(), max = +next(); i++; return { w, h, d: buf.subarray(i) }; };
@@ -27,4 +29,5 @@ for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).fi
   }
 console.log('worst margins (mm):', JSON.stringify(Object.fromEntries(Object.entries(worst).map(([k, v]) => [k, +v.toFixed(1)]))), '| worst at:', JSON.stringify(at));
 if (bad || !n) { console.error(bad + ' ink violations in ' + n + ' renders'); process.exit(1); }
+if (!n) { console.error('ZERO RENDERS: this gate examined nothing, so it has nothing to report. Case directory: ' + CASES + '. A sweep over zero renders is a failure, not a pass.'); process.exit(1); }
 console.log('INK OK (' + n + ' renders, every page sides/top >= 12 mm, bottom >= 8 mm, measured on pixels at 200 dpi)');

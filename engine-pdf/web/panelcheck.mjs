@@ -2,6 +2,8 @@
 // with a short and with a five-line summary. Measure: panelcheck.py (panel extent from a column of pure fill,
 // then the lowest white text row above the panel's bottom edge).
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderLevel } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const MIN = 1.7; // mm measured by this instrument; 1.5 mm is the contract floor plus 0.2 mm for the pixel
 // edges: this gate reads the last pure-fill row and the last pure-ink row, so it is ~0.2 mm optimistic against an
 // independent ink measurement (it read 1.8 where QA's instrument read 1.1 on twotone-1 level 3 long summary).
@@ -23,4 +25,5 @@ for (const cf of CASES) for (const look of LOOKS) for (const mode of ['short', '
   else if (process.env.VERBOSE) console.log('ok', look, mode, 'lvl', lvl, out);
 }
 if (bad) { console.error(bad + ' panel clearance failures in ' + n + ' renders (need ' + MIN + ' mm)'); process.exit(1); }
+if (!n) { console.error('ZERO RENDERS: this gate examined nothing, so it has nothing to report. Case directory: ' + CASES + '. A sweep over zero renders is a failure, not a pass.'); process.exit(1); }
 console.log('PANEL CLEARANCE OK (' + (n - bad) + ' of ' + n + ' renders clear ' + MIN + ' mm measured; worst ' + worst.mm + ' mm at ' + worst.at + (skip.size ? '; skipped no-panel looks: ' + [...skip].join(',') : '') + ')');

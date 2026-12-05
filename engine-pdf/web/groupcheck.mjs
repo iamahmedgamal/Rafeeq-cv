@@ -1,10 +1,12 @@
 // Role gate (v2.1): (1) no orphaned header: every role's title and its first bullet are on the same page; (2) a continuation role (same employer as the role above)
 // does not repeat the employer line: each employer string appears once per group. A group MAY break between roles. Renders the H10 variants x 3 templates.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 let n = 0, bad = 0, breaks = 0;
 const j = l => l.runs.map(x => x.text).join('');
-for (const f of fs.readdirSync('/tmp/adv2').filter(x => /^H10-.*\.resolved\.json$/.test(x))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) {
-  const r = JSON.parse(fs.readFileSync('/tmp/adv2/' + f)); r.templateId = t; const o = await renderPdf(r, { fit: 'none' }); fs.writeFileSync('/tmp/gc.pdf', o.pdf); n++;
+for (const f of fs.readdirSync(CASES).filter(x => /^H10-.*\.resolved\.json$/.test(x))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) {
+  const r = JSON.parse(fs.readFileSync(CASES + '/' + f)); r.templateId = t; const o = await renderPdf(r, { fit: 'none' }); fs.writeFileSync('/tmp/gc.pdf', o.pdf); n++;
   const pages = []; for (let p = 1; p <= o.pageCount; p++) pages.push(execFileSync('pdftotext', ['-f', p, '-l', p, '/tmp/gc.pdf', '-'], { encoding: 'utf8' }).replace(/\s+/g, ' '));
   const pg = s => pages.findIndex(x => x.includes(s)); const items = r.sections.find(s => s.kind === 'experience').items;
   items.forEach((it, i) => {

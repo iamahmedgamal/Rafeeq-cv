@@ -2,6 +2,8 @@
 // skills and languages it was given, nothing from the main column is painted in the rail band, the rail never runs
 // past the bottom margin, the colour fill hugs the rail band, and the name is still the first word in the text layer.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const T = JSON.parse(fs.readFileSync('/downloads/cvapp/contracts/tokens.json', 'utf8')).templates.items;
 const MM = 72 / 25.4;
 const looks = (process.env.TPLS || 'sidebar-1,sidebarcolour-1').split(',');
@@ -47,4 +49,5 @@ for (const cf of cases) for (const t of looks) {
   console.log(cf.split('/').pop().replace('.resolved.json', ''), t, 'pages', o.pageCount, out.trim().split('\n').pop());
 }
 if (bad) { console.error(bad + ' rail failures in ' + n + ' renders'); process.exit(1); }
+if (!n) { console.error('ZERO RENDERS: this gate examined nothing, so it has nothing to report. Case directory: ' + CASES + '. A sweep over zero renders is a failure, not a pass.'); process.exit(1); }
 console.log('RAIL OK (' + n + ' renders)');

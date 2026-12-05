@@ -1,9 +1,11 @@
 // Margin gate (v2.1): measured on the delivered PDF (poppler word boxes). Body text is >= 12 mm from every edge (both margin modes, fit none/auto/levels).
 // Footer line is exempt from the 12 mm floor BY NAME but must be >= 8 mm from the bottom edge and >= 12 mm from the sides.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const mm = v => v * 25.4 / 72; let n = 0, bad = 0, minBody = 99, minFoot = 99, minTop = 99;
-for (const f of fs.readdirSync('/tmp/adv2').filter(x => x.endsWith('.resolved.json') && (!process.env.ONLY || x.startsWith(process.env.ONLY)))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const m of ['compact', 'normal', 'relaxed']) for (const fit of ['none', 'auto']) {
-  const r = JSON.parse(fs.readFileSync('/tmp/adv2/' + f)); r.templateId = t; r.style.margins = m; let o; try { o = await renderPdf(r, { fit }); } catch (e) { continue; } fs.writeFileSync('/tmp/mc.pdf', o.pdf); n++;
+for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json') && (!process.env.ONLY || x.startsWith(process.env.ONLY)))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const m of ['compact', 'normal', 'relaxed']) for (const fit of ['none', 'auto']) {
+  const r = JSON.parse(fs.readFileSync(CASES + '/' + f)); r.templateId = t; r.style.margins = m; let o; try { o = await renderPdf(r, { fit }); } catch (e) { continue; } fs.writeFileSync('/tmp/mc.pdf', o.pdf); n++;
   const x = execFileSync('pdftotext', ['-bbox', '/tmp/mc.pdf', '-'], { encoding: 'utf8' }); let W = 0, H = 0, pg = 0; const words = [];
   for (const l of x.split('\n')) { const p = l.match(/<page width="([\d.]+)" height="([\d.]+)"/); if (p) { W = +p[1]; H = +p[2]; pg++; continue; } const w = l.match(/xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*)<\/word>/); if (w) words.push({ pg, W, H, x0: +w[1], y0: +w[2], x1: +w[3], y1: +w[4], t: w[5] }); }
   const multi = o.pageCount > 1;

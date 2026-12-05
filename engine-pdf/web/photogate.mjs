@@ -1,5 +1,7 @@
 // Photo gate: adding a photo must never add a page, the name stays first in the text layer, and the photo is reported shown or dropped.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const TPLS = (process.env.TPLS || 'minimal-1').split(',');
 const C = '/downloads/cvapp/contracts/corpus/expected/';
 const cases = (process.env.PCASE || [C + '02-en-experienced.resolved.json', C + '01-ar-experienced.resolved.json'].join(',')).split(',');
@@ -19,5 +21,6 @@ for (const f of cases) for (const t of TPLS) {
   n++; if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', f.split('/').pop(), t, 'plain', plain.pageCount, 'photo', ph.pageCount, 'shown', ph.photoShown, ph.photoSizeMm + 'mm', 'dropped', ph.photoDropped, 'nameFirst', firstOk);
 }
+if (!n) { console.error('ZERO RENDERS: this gate examined nothing, so it has nothing to report. Case directory: ' + CASES + '. A sweep over zero renders is a failure, not a pass.'); process.exit(1); }
 console.log(bad ? bad + ' photo failures in ' + n : 'PHOTO OK (' + n + ' look/case pairs, no page added)');
 process.exit(bad ? 1 : 0);

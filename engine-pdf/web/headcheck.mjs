@@ -1,10 +1,12 @@
 // Header gate (v2.1): for every entry (all sections, all corpus + lane cases, 3 templates, fit none and auto) the title, employer line, date and first bullet
 // are on ONE page ("an entry header never ends a page"). Continuation roles have no employer line of their own and are checked on title, date, bullet.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
+import { CASES, requireCases } from './cases.mjs';
+requireCases();
 const j = l => l.runs.map(x => x.text).join(''); const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 let n = 0, items = 0, bad = 0;
-for (const f of fs.readdirSync('/tmp/adv2').filter(x => x.endsWith('.resolved.json'))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const fit of ['none', 'auto']) {
-  const r = JSON.parse(fs.readFileSync('/tmp/adv2/' + f)); r.templateId = t; let o; try { o = await renderPdf(r, { fit }); } catch (e) { continue; } fs.writeFileSync('/tmp/hc.pdf', o.pdf); n++;
+for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json'))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const fit of ['none', 'auto']) {
+  const r = JSON.parse(fs.readFileSync(CASES + '/' + f)); r.templateId = t; let o; try { o = await renderPdf(r, { fit }); } catch (e) { continue; } fs.writeFileSync('/tmp/hc.pdf', o.pdf); n++;
   const pages = []; for (let p = 1; p <= o.pageCount; p++) pages.push(execFileSync('pdftotext', ['-f', p, '-l', p, '/tmp/hc.pdf', '-'], { encoding: 'utf8' }).replace(/[\u2066\u2069\u202a-\u202c]/g, ' ').replace(/\s+/g, ' '));
   for (const s of r.sections) { if (!s.items) continue; s.items.forEach((it, ix) => { const get = k => it.lines.find(l => l.role === k); const ti = get('title'); if (!ti) return; items++;
     const cont = s.kind === 'experience' && ix > 0 && get('subtitle') && j(s.items[ix - 1].lines.find(l => l.role === 'subtitle') || { runs: [] }) === j(get('subtitle'));

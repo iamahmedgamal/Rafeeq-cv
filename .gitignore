@@ -12,3 +12,5 @@ node_modules/
 # offline build cannot fetch them. OFL-1.1 allows redistribution; the licence texts sit beside them.
 !contracts/fonts-pdf/*.ttf
 !engine-pdf/web/fonts-pdf/*.ttf
+
+dist/

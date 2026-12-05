@@ -56,6 +56,19 @@ before, because the backend reports that it cannot reserve the strip and the eng
 **docs/OPEN-FOOTER-TWO-PASS.md** has the whole thing: what the web does, what Android does, what the native crate has to
 add (`--foot` on `cvrender`, the `renderLevelFoot` JNI symbol, a new `.so`), and how to prove parity once it is built.
 
+## Device checklist: what only a phone can settle
+
+These are the things no test on either machine can close. Each one is a check on a real device with the real `.so`.
+
+1. **The same CV at the same fit level has the same page count on web and Android.** Take a CV that overflows one page
+   at level 0, render it on the web with fit on, and render the same document on the phone. Same chosen level, same page
+   count. The rule is now one rule in both trees (`chooseFit`, called from `renderCore` and from `TypstPdfEngine.renderPdf`),
+   but a rule that agrees on paper has never seen a real page box, and the two renderers are still different programs.
+2. **Footer strip parity**, once a native build exists: the two-pass `foot=0` / `foot=1` render and the 4 mm it moves. This
+   is the open item above, and it stays open until the crate exports `renderLevelFoot`; see **docs/OPEN-FOOTER-TWO-PASS.md**.
+3. **A photo in the header** never adds a page (docs/AUDIT-BLOCK-COMPOSITION.md, F2).
+4. **The band family's fill, padding and outset** draw at the stored values (same audit, F4).
+
 ## What is not proved here
 
 Nothing in this tree has run on a device. The arm64 library has never executed; JNI is proved only

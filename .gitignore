@@ -7,3 +7,8 @@ node_modules/
 *.jpg
 !docs/**/*.png
 .DS_Store
+
+# The five pdf fonts are committed: they are the exact bytes every measured number depends on, and an
+# offline build cannot fetch them. OFL-1.1 allows redistribution; the licence texts sit beside them.
+!contracts/fonts-pdf/*.ttf
+!engine-pdf/web/fonts-pdf/*.ttf

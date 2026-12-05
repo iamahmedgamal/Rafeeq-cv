@@ -1,7 +1,19 @@
+// Two failure states, deliberately distinct, because they mean different things to a reader:
+//   MISSING (exit 2) - the file is not in the working tree. These five TTFs are committed in this repo, so a
+//     missing file means an incomplete checkout (sparse checkout, an old clone, a .gitignore rule that dropped
+//     them), not that the gate or the build is wrong. Restore it from git; there is nothing to download.
+//   WRONG BYTES (exit 1) - a file is there but its sha256 is not the locked one. Then this tree would render
+//     different PDFs from the ones every measured number came from, so no result taken here is valid.
 import fs from 'node:fs'; import crypto from 'node:crypto';
-const lock = JSON.parse(fs.readFileSync('fonts.lock.json', 'utf8')); let bad = 0;
-for (const f of lock.pdf.fonts) { const p = 'fonts-pdf/' + f.file; if (!fs.existsSync(p)) { console.error('missing', p); bad++; continue; }
-  const h = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'); if (h !== f.sha256) { console.error('sha mismatch', f.file); bad++; } }
+const lock = JSON.parse(fs.readFileSync('fonts.lock.json', 'utf8')); let bad = 0; const missing = [];
+for (const f of lock.pdf.fonts) { const p = 'fonts-pdf/' + f.file;
+  if (!fs.existsSync(p)) { missing.push(p); continue; }
+  const h = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+  if (h !== f.sha256) { console.error(`WRONG BYTES ${p}\n  lock says ${f.sha256}\n  file is   ${h}\n  A different font file renders different PDFs, so no measured number from this tree is valid.`); bad++; } }
+if (missing.length) { console.error(`MISSING ${missing.length} of ${lock.pdf.fonts.length} pdf fonts: ${missing.join(', ')}`);
+  console.error('These files are committed in this repo under fonts-pdf/ (OFL-1.1, licence texts beside them), so a missing file is an incomplete checkout, not a broken gate. Restore with: git checkout -- ' + missing.map(p => p).join(' '));
+  process.exit(2); }
+if (bad) process.exit(1);
 const ui = new Set(lock.ui.fonts.map(f => f.family)); for (const f of lock.pdf.fonts) if (ui.has(f.family)) { console.error('family in both sets:', f.family); bad++; }
 if (bad) process.exit(1); console.log('FONTS LOCK OK (pdf ' + lock.pdf.fonts.length + ' files, ui ' + lock.ui.fonts.length + ' files, disjoint families)');
 // Every family in the DOCUMENT stacks must resolve to a file in the pdf set (ui stacks are not checked here).

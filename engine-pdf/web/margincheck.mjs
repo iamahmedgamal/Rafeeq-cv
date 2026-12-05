@@ -6,6 +6,9 @@ import { workDir } from './workdir.mjs';
 const WORK = workDir('margincheck');
 requireCases();
 const mm = v => v * 25.4 / 72; let n = 0, bad = 0, minBody = 99, minFoot = 99, minTop = 99;
+// The worst reading alone does not say where to look. Each minimum carries the case, look, margin mode, fit and the
+// word it measured, so a number that moves can be traced to the render that moved it instead of being argued about.
+const at = {}; const keep = (kind, v, where) => { if (v < (at[kind]?.v ?? 99)) at[kind] = { v, where }; };
 for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json') && (!process.env.ONLY || x.startsWith(process.env.ONLY)))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) for (const m of ['compact', 'normal', 'relaxed']) for (const fit of ['none', 'auto']) {
   const r = JSON.parse(fs.readFileSync(CASES + '/' + f)); r.templateId = t; r.style.margins = m; let o; try { o = await renderPdf(r, { fit }); } catch (e) { console.error('RENDER FAILED', f, t, m, fit, String(e && e.message ? e.message : e).split('\n')[0]); bad++; continue; } fs.writeFileSync(`${WORK}/mc.pdf`, o.pdf); n++;
   const x = execFileSync('pdftotext', ['-bbox', `${WORK}/mc.pdf`, '-'], { encoding: 'utf8' }); let W = 0, H = 0, pg = 0; const words = [];
@@ -17,10 +20,11 @@ for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json') &
   const pdfPages = Math.max(1, pg);
   if (pdfPages !== o.pageCount) { console.error('PAGE COUNT', f, t, m, fit, 'renderer says', o.pageCount, 'pdf has', pdfPages); }
   for (let p = 1; p <= pdfPages; p++) { let g; try { g = execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', p, '-l', p, `${WORK}/mc.pdf`], { maxBuffer: 1 << 26 }); } catch (e) { console.error('RASTER FAILED', f, t, m, fit, 'page', p); bad++; break; } const mw = g.indexOf(10, g.indexOf(10, 3) + 1); const hdr = g.subarray(0, mw + 1).toString().split(/\s+/); const w = +hdr[1], hh = +hdr[2], d = g.subarray(mw + 1);
-    let row = -1; for (let y = 0; y < hh && row < 0; y++) for (let xx = 0; xx < w; xx++) if (d[y * w + xx] < 200) { row = y; break; } const tmm = row * 25.4 / 72; minTop = Math.min(minTop, tmm); if (tmm < 12 - 0.3) { bad++; if (bad < 8) console.error('TOP INK', f, t, m, fit, 'page', p, tmm.toFixed(1)); } }
+    let row = -1; for (let y = 0; y < hh && row < 0; y++) for (let xx = 0; xx < w; xx++) if (d[y * w + xx] < 200) { row = y; break; } const tmm = row * 25.4 / 72; minTop = Math.min(minTop, tmm); keep('top', tmm, `${f} ${t} ${m} ${fit} page ${p}`); if (tmm < 12 - 0.3) { bad++; if (bad < 8) console.error('TOP INK', f, t, m, fit, 'page', p, tmm.toFixed(1)); } }
   // footer words = the lowest text line of a page on multi-page docs: those below H-12mm
   for (const w of words) { const side = Math.min(mm(w.x0), mm(w.W - w.x1)), top = mm(w.y0), bot = mm(w.H - w.y1); const foot = multi && bot < 12;
     if (side < 12 - 0.15) { bad++; if (bad < 8) console.error('SIDE', f, t, m, fit, w.t, side.toFixed(1)); }
-    if (foot) { minFoot = Math.min(minFoot, bot); if (bot < 8) { bad++; if (bad < 8) console.error('FOOTER', f, t, m, fit, w.t, bot.toFixed(1)); } }
-    else { minBody = Math.min(minBody, bot); if (bot < 12 - 0.15) { bad++; if (bad < 8) console.error('BOTTOM', f, t, m, fit, w.t, bot.toFixed(1)); } } } }
+    if (foot) { minFoot = Math.min(minFoot, bot); keep('foot', bot, `${f} ${t} ${m} ${fit} ${JSON.stringify(w.t)}`); if (bot < 8) { bad++; if (bad < 8) console.error('FOOTER', f, t, m, fit, w.t, bot.toFixed(1)); } }
+    else { minBody = Math.min(minBody, bot); keep('body', bot, `${f} ${t} ${m} ${fit} ${JSON.stringify(w.t)}`); if (bot < 12 - 0.15) { bad++; if (bad < 8) console.error('BOTTOM', f, t, m, fit, w.t, bot.toFixed(1)); } } } }
 if (bad || !n) { console.error(bad + ' margin violations in ' + n + ' renders'); process.exit(1); } console.log(`MARGINS OK (${n} renders; body min bottom ${minBody.toFixed(1)} mm, footer min bottom ${minFoot.toFixed(1)} mm, sides >= 12 mm, top ink min ${minTop.toFixed(1)} mm)`);
+for (const k of ['body', 'foot', 'top']) if (at[k]) console.log(`  worst ${k}: ${at[k].v.toFixed(1)} mm at ${at[k].where}`);

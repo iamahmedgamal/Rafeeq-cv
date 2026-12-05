@@ -91,7 +91,11 @@ const compile = async (data, level, ex = {}) => { const a = await compile1(data,
 // (the text layer keeps them); it is a warning for the interface, never a refusal.
 async function renderCore(resolved, { fit = 'none', target = 1 } = {}, ex = {}) {
   const data = JSON.stringify(resolved); const mk = async level => { const pdf = await compile(data, level, ex); return { pdf, pageCount: pages(pdf), fitLevel: level }; };
-  const warn = uncoveredChars(resolved); const natural = await mk(0);
+  // A document that carries a render block renders at the fit level the block was measured at (same rule as Engine.kt: stored level, else 0),
+  // so an export never re-derives its stored values at level 0. An auto sweep still starts at 0 and probes 1..3; the template applies the stored
+  // values only at the level they were computed for. Read the level only: the block itself goes to the template unchanged, no validation here.
+  const stored = Number.isInteger(Number(resolved && resolved.render && resolved.render.fitLevel)) && resolved.render.fitLevel !== null && resolved.render.fitLevel !== '' ? Number(resolved.render.fitLevel) : null;
+  const warn = uncoveredChars(resolved); const natural = await mk(fit === 'auto' ? 0 : (stored ?? 0));
   const rail = railEstimate(resolved);
   if (fit !== 'auto') return { ...natural, fitReached: natural.pageCount <= target, naturalPages: natural.pageCount, uncoveredChars: warn, railOverflow: rail.overflow, railLines: rail.lines };
   const runs = [natural]; for (let l = 1; l <= 3; l++) runs.push(await mk(l));

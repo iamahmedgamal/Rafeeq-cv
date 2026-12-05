@@ -116,7 +116,7 @@
  "ui.ed.sb.unrev": "Not reviewed",
  "ui.ed.skip": "Skip this bullet",
  "ui.ed.title": "English version",
- "ui.edit.eye.hint": "The eye controls what appears in the PDF. Hidden items are not drawn and cannot be extracted.",
+ "ui.cv.includeHint": "The switch decides what this CV shows. Any field you turn off is struck through and left out of the PDF.",
  "ui.edit.personal": "Personal details",
  "ui.edit.preview": "Preview",
  "ui.edit.tab.content": "Content",

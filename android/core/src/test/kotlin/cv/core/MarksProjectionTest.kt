@@ -19,7 +19,10 @@ class MarksProjectionTest {
     private val marks = Regex("[\\u064B-\\u065F\\u0670]")
 
     private class HostBackend(val bin: String) : TypstBackend {
-        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>): Pair<ByteArray, Int> {
+        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>, foot: Int): Pair<ByteArray, Int> {
+            // cvrender has no --foot yet (docs/OPEN-FOOTER-TWO-PASS.md), so the host path declares the gap instead of
+            // silently typesetting without the strip; the engine catches this and renders as it always did.
+            if (foot != 0) throw app.cv.pdf.FooterStripUnsupported("cvrender has no --foot yet")
             val d = java.nio.file.Files.createTempDirectory("cvp").toFile()
             val fd = File(d, "fonts").apply { mkdirs() }; fonts.forEachIndexed { i, b -> File(fd, "f$i.ttf").writeBytes(b) }
             File(d, "t.typ").writeText(template); File(d, "d.json").writeText(data)

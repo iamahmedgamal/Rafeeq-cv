@@ -46,9 +46,12 @@ class RenderBlockPipelineTest {
     private class Capture : TypstBackend {
         var input: String? = null
         var calls = 0
-        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>): Pair<ByteArray, Int> {
+        /** The footer strip asked for on the last call: 0 unless a page count of 2+ triggered the engine's second pass. */
+        var foot = 0
+        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>, foot: Int): Pair<ByteArray, Int> {
             calls++
             input = data
+            this.foot = foot
             return ByteArray(16) to 1
         }
     }

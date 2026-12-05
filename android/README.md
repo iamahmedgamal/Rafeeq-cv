@@ -39,6 +39,23 @@ sha256 must equal `Engine.kt`'s `TEMPLATE_SHA_PREFIX` (first 12 chars). A templa
 files**: `template.typ` and the engine's `template.typ.sha256` lock, or every engine render
 hard-fails with "refusing to render a stale or edited template".
 
+## The biggest open item: the footer strip is never reserved on Android
+
+The web engine typesets a document twice: `foot=0`, count the pages, and `foot=1` only when it came out at two pages or
+more, because reserving the 4 mm footer strip can change the page count. Android cannot do this at all today:
+`TypstNative.renderLevel` takes no footer argument and `renderPdf` makes one render call per level.
+
+So a multi-page CV can have a different page count on Android than on the web render of the same document, and its footer
+draws 4 mm lower. The same CV coming out the same on both platforms is the requirement this project exists for, and this
+is the largest known thing standing in the way of it.
+
+The Kotlin half is written and unexecuted: the footer argument on `TypstBackend`, the second pass in
+`TypstPdfEngine.compileWithFooter`, and `TypstNative.renderLevelFoot`. With today's `.so` every render behaves exactly as
+before, because the backend reports that it cannot reserve the strip and the engine falls back.
+
+**docs/OPEN-FOOTER-TWO-PASS.md** has the whole thing: what the web does, what Android does, what the native crate has to
+add (`--foot` on `cvrender`, the `renderLevelFoot` JNI symbol, a new `.so`), and how to prove parity once it is built.
+
 ## What is not proved here
 
 Nothing in this tree has run on a device. The arm64 library has never executed; JNI is proved only

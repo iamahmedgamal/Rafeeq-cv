@@ -12,8 +12,18 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Low-level renderer seam so JVM tests and the device share the same fit logic. Returns (pdf, pageCount). */
-fun interface TypstBackend { fun render(template: String, data: String, level: Int, fonts: List<ByteArray>): Pair<ByteArray, Int> }
+/**
+ * Low-level renderer seam so JVM tests and the device share the same fit logic. Returns (pdf, pageCount).
+ *
+ * [foot] is the footer strip: 0 typesets without it, 1 reserves it for the page footer. It is a render-time argument and
+ * never a document property, because the decision depends on the page count the document has not produced yet: the
+ * engine typesets with 0, counts, and typesets again with 1 only for two pages or more (engine-pdf/web/engine.mjs
+ * `compile`). A backend that cannot reserve the strip throws [FooterStripUnsupported] when asked for 1, and the engine
+ * then renders as it always did instead of failing the export.
+ */
+fun interface TypstBackend {
+    fun render(template: String, data: String, level: Int, fonts: List<ByteArray>, foot: Int): Pair<ByteArray, Int>
+}
 
 /** Fonts from lane G, each file checked against fonts.lock.json sha256 before use. */
 object FontPack {
@@ -64,9 +74,33 @@ class TypstPdfEngine(private val template: String, private val fonts: List<ByteA
         )
     }
 
+    /** False once the backend has said it cannot reserve the footer strip, so the second pass is not retried per render. */
+    private var footerStrip = true
+
+    /**
+     * The engine's footer rule, mirrored from engine-pdf/web/engine.mjs `compile`: typeset with the strip unreserved,
+     * count the pages, and typeset again with it reserved only when the document came out at two pages or more, because
+     * reserving it can change the page count. Without the second pass a multi-page CV keeps the one-page bottom margin
+     * and its footer draws into the body.
+     *
+     * UNEXECUTED, AND NOT YET IN EFFECT ON DEVICE: the Android backend passes [foot] to TypstNative.renderLevelFoot,
+     * which the native library does not export yet, so today every render arrives with the library's own default and this
+     * second pass is skipped after one [FooterStripUnsupported]. See docs/OPEN-FOOTER-TWO-PASS.md.
+     */
+    private fun compileWithFooter(d: String, level: Int): Pair<ByteArray, Int> {
+        val plain = backend.render(this.template, d, level, fonts, 0)
+        if (plain.second <= 1 || !footerStrip) return plain
+        return try {
+            backend.render(this.template, d, level, fonts, 1)
+        } catch (e: FooterStripUnsupported) {
+            footerStrip = false
+            plain
+        }
+    }
+
     /** Low-level: no fitting. A document with a block renders at the level the block was measured at; without one, level 0. */
     override fun render(resolved: ResolvedCv, template: String): ByteArray =
-        backend.render(this.template, data(resolved), cv.core.RenderSnapshot.levelOf(resolved.render) ?: 0, fonts).first
+        compileWithFooter(data(resolved), cv.core.RenderSnapshot.levelOf(resolved.render) ?: 0).first
 
     override fun renderPdf(resolved: ResolvedCv, opts: PdfOptions): PdfResult {
         val d = data(resolved)
@@ -76,17 +110,27 @@ class TypstPdfEngine(private val template: String, private val fonts: List<ByteA
         // stored values only at the level they were computed for, so the sweep can still find a level that fits.
         val stored = cv.core.RenderSnapshot.levelOf(resolved.render)
         if (opts.fit != "auto") {
-            val at = backend.render(template, d, stored ?: 0, fonts)
+            val at = compileWithFooter(d, stored ?: 0)
             return PdfResult(at.first, at.second, stored ?: 0, at.second <= opts.target, at.second, unc)
         }
-        val natural = backend.render(template, d, 0, fonts)
+        // Every probe is a two-pass compile, so a fit sweep costs up to eight compiles instead of four. That is what the
+        // web engine pays for the same rule (engine.mjs `renderCore` -> `compile`), and it is the only way a probe sees
+        // the page count the footer strip would produce.
+        val natural = compileWithFooter(d, 0)
         val runs = arrayListOf(natural)
-        if (natural.second > opts.target) for (l in 1..3) runs.add(backend.render(template, d, l, fonts))
+        if (natural.second > opts.target) for (l in 1..3) runs.add(compileWithFooter(d, l))
         val pick = chooseFit(runs.map { it.second }, opts.target)
         val r = runs[pick.level]
         return PdfResult(r.first, r.second, pick.level, pick.reached, natural.second, unc)
     }
 }
+
+/**
+ * Thrown by a [TypstBackend] asked for a reserved footer strip it cannot produce. The engine catches it, renders without
+ * the strip exactly as it always did, and does not ask again. It is never shown to the user: it is a capability gap, not
+ * a failure.
+ */
+class FooterStripUnsupported(message: String) : RuntimeException(message)
 
 /** Thrown by [UnavailablePdfEngine]. The export screen shows a visible error; there is never a stand-in PDF. */
 class PdfUnavailableException(reason: String) : RuntimeException(reason)

@@ -18,7 +18,10 @@ class PdfWrapperTest {
 
     private class HostBackend(val bin: String) : TypstBackend {
         var rawSuspects = 0
-        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>): Pair<ByteArray, Int> {
+        override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>, foot: Int): Pair<ByteArray, Int> {
+            // cvrender has no --foot yet (docs/OPEN-FOOTER-TWO-PASS.md), so the host path declares the gap instead of
+            // silently typesetting without the strip; the engine catches this and renders as it always did.
+            if (foot != 0) throw app.cv.pdf.FooterStripUnsupported("cvrender has no --foot yet")
             val d = java.nio.file.Files.createTempDirectory("cvr").toFile()
             val fd = File(d, "fonts").apply { mkdirs() }; fonts.forEachIndexed { i, b -> File(fd, "f$i.ttf").writeBytes(b) }
             File(d, "t.typ").writeText(template); File(d, "d.json").writeText(data)
@@ -66,7 +69,7 @@ class PdfWrapperTest {
             "one font corrupted" to { n -> bytes(n).also { if (n == "NotoSans-Bold.ttf") it[1000] = (it[1000].toInt() xor 1).toByte() } },
             "font replaced by another" to { n -> if (n == "NotoSans-Regular.ttf") bytes("NotoEmoji-Regular.ttf") else bytes(n) },
         )
-        val never = TypstBackend { _, _, _, _ -> error("backend must not be reached") }
+        val never = TypstBackend { _, _, _, _, _ -> error("backend must not be reached") }
         for ((name, rd) in cases) {
             val eng = PdfBundle.create({ if (it == "pdf/template.typ") tpl else lock }, { rd(it.removePrefix("pdf/")) }, never)
             assertTrue(eng is UnavailablePdfEngine, name)

@@ -7,8 +7,21 @@ import cv.core.PdfEngine
 
 /** Android backend: the native library through JNI (renderLevel). */
 object JniBackend : TypstBackend {
-    override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>): Pair<ByteArray, Int> {
+    /** Cleared when the library turns out not to export the footer-aware entry point: it is newer than the .so. */
+    @Volatile private var footArg = true
+
+    override fun render(template: String, data: String, level: Int, fonts: List<ByteArray>, foot: Int): Pair<ByteArray, Int> {
         val r = try {
+            when {
+                footArg -> TypstNative.renderLevelFoot(template, data, level, fonts.toTypedArray(), PdfBundle.TEMPLATE_SHA_PREFIX, foot)
+                foot == 0 -> TypstNative.renderLevel(template, data, level, fonts.toTypedArray(), PdfBundle.TEMPLATE_SHA_PREFIX)
+                else -> throw FooterStripUnsupported("this build of libcvtypst has no footer argument")
+            }
+        } catch (e: UnsatisfiedLinkError) {
+            // The .so predates renderLevelFoot. Render exactly as before instead of failing every export; the engine
+            // catches FooterStripUnsupported and stops asking for a reserved strip. docs/OPEN-FOOTER-TWO-PASS.md.
+            footArg = false
+            if (foot != 0) throw FooterStripUnsupported("libcvtypst does not export renderLevelFoot")
             TypstNative.renderLevel(template, data, level, fonts.toTypedArray(), PdfBundle.TEMPLATE_SHA_PREFIX)
         } catch (e: TypstRenderException) { throw IllegalStateException("engine refused the render: " + e.message, e) }
         return NativePost.finish(r.pdf) to r.pageCount

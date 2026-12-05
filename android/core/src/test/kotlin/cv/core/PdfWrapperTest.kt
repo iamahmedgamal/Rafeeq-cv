@@ -127,7 +127,7 @@ class PdfWrapperTest {
         // probeFit equivalent: pages by level for H06-ar must be 4,4,4,4 (v1.0.48)
         val hb = HostBackend(bin); val e2 = TypstPdfEngine(File(assets, "template.typ").readText(), fonts(), hb)
         val data = Codec.json.encodeToString(ResolvedCv.serializer(), cases[2])
-        val levels = (0..3).map { hb.render(File(assets, "template.typ").readText(), data, it, fonts()).second }
+        val levels = (0..3).map { hb.render(File(assets, "template.typ").readText(), data, it, fonts(), 0).second }
         assertEquals(listOf(4, 4, 4, 4), levels); assertEquals(0, chooseFit(levels, 3).level) // v1.0.48: nothing below natural, so natural at level 0
         println("fit vectors: 8 unit + 6 measured + 1 probe (levels $levels) = 15")
     }

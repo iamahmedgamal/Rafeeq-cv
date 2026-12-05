@@ -74,10 +74,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # JDK 17 here, not 11: the SDK's cmdline-tools refuse to run on 11 ("This tool requires JDK 17 or later").
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
 
       - uses: android-actions/setup-android@v3
 
@@ -90,15 +91,15 @@ jobs:
         with:
           gradle-version: '7.6.4'
 
-      - name: Compile :app
+      - name: Compile :app and its unit-test sources
         working-directory: android
-        run: gradle :app:compileDebugKotlin -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
+        run: gradle :app:compileDebugKotlin :app:compileDebugUnitTestKotlin -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
 
       - name: Say what this run did not cover
         if: always()
         run: |
           {
-            echo "### :app:compileDebugKotlin"
+            echo "### :app:compileDebugKotlin + :app:compileDebugUnitTestKotlin"
             echo ""
-            echo "Compile only. \`:app:testDebugUnitTest\` is not run here: it needs \`-PimportFixturesDir\`, \`-PnativeSoDir\` and a host x86_64 \`libcvtypst.so\`."
+            echo "Compile only. No app unit test is executed here: \`:app:testDebugUnitTest\` needs \`-PimportFixturesDir\`, \`-PnativeSoDir\` and a host x86_64 \`libcvtypst.so\`."
           } >> "$GITHUB_STEP_SUMMARY"

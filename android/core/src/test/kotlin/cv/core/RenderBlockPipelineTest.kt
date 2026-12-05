@@ -1,6 +1,5 @@
 package cv.core
 
-import app.cv.pdf.PdfOptions
 import app.cv.pdf.PdfUnavailableException
 import app.cv.pdf.TypstBackend
 import app.cv.pdf.TypstPdfEngine

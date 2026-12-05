@@ -100,7 +100,7 @@ class RenderBlockFixturesTest {
     /** The set is only evidence if it is complete: 76 + 40 + 6 + 38 + 38, and nothing the template has is missing. */
     @Test fun everyLookAndLevelIsCovered() {
         assertEquals(19, looks.size, "the template's look table")
-        assertEquals(76, File(blocks).listFiles()!!.count { it.isFile && it.name.endsWith(".json") && it.name != "MANIFEST.json" })
+        assertEquals(76, blocks.listFiles()!!.count { it.isFile && it.name.endsWith(".json") && it.name != "MANIFEST.json" })
         assertEquals(40, File(blocks, "tokens").listFiles()!!.count { it.isFile })
         assertEquals(6, File(blocks, "stress").listFiles()!!.count { it.isFile })
         assertEquals(38, File(blocks, "letter").listFiles()!!.count { it.isFile }, "19 looks x levels 0 and 3")

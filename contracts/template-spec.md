@@ -55,6 +55,14 @@ Text layer of uncovered characters (v1.0.34, known limit). A character that no b
 The default date format is "MMM YYYY" (month name and year, from `date.mmm.1..12` in the catalog). A date line that contains RTL letters (Arabic month names, the "present" label) is ONE isolated run with dir "rtl", so it reads right to left (start date at the right). Dates without RTL letters stay one isolated "ltr" run. "MM/YYYY" and "YYYY" remain selectable.
 
 ## Page numbers, role groups and leading (v1.0.43, template v2)
+- Harakat in the PDF text layer (added 1.0.63): combining marks U+064B-U+065F and U+0670 are dropped in the render
+  projection, so the printed page and the text layer carry the unmarked form. Why: this compiler draws a base+mark
+  cluster as a zero-width mark glyph plus the base glyph, each carrying the cluster's text, and every extractor we
+  measured returns the word broken and duplicated ("حسا ًبًبا" for "حسابًا" in pdftotext). Six PDF-level repairs
+  were measured on the delivered file and each left a duplicated or a missing letter, so the projection is the fix
+  and not a workaround. The model, the editor and the JSON Resume export keep every mark the user typed; the export
+  screen says the PDF prints without harakat. `corpus/expected/*.lines.json` holds the unmarked form for these lines.
+  Gate: engine-pdf/web/markgate.mjs (no mark in the text layer, every marked word whole; MARK_PROJECTION=0 makes it fail).
 - Footer: a CV of 2 or more pages prints "<label.page> k <label.pageOf> N" centred in the bottom margin of every page ("Page 2 of 3", "صفحة ٢ من ٣"). A 1-page CV prints nothing. The words come from the resolved `footer.page` and `footer.of` (catalog keys `label.page`, `label.pageOf`); the digits come from `footer.digitChars`, which follows `style.digits`. The footer sits in the margin and never changes the page count.
 - Role groups: consecutive Experience items with the same employer line stay together at a page break: the first role's last lines are kept with the second role's heading, so a group is never split with the first role left alone at the bottom of a page.
 - Arabic date ranges: the en dash inside a date is set in the Arabic font so the text layer keeps the range in order ("يناير 2022 – يونيو 2024" is one contiguous token sequence). Display is unchanged.

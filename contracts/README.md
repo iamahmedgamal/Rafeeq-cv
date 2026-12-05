@@ -34,7 +34,7 @@ Project: free, local-first, multi-language CV builder. Native Android app (Kotli
 - `locales.json` content/UI locales, direction, script, tier. `tokens.json` page, font and UI tokens (v1.1.0). `i18n/` string catalogs.
 - `tokens.json` v1.1.0 splits the tokens in two trees and neither may leak into the other. `doc.*` is the document surface: paper, ink, muted, rule, accents, page, margins, spacing, font stacks and sizes. It is never themed, so a CV PDF renders identically whatever the app theme is. `ui.*` is the app chrome: colours per theme, spacing scale, elevation, motion, icon and UI type. `theme.light` and `theme.dark` carry exactly the same semantic keys. `{some.key}` is a reference to another token and `check-tokens.mjs` fails if it does not resolve. `type.optical` holds per-script multipliers on top of the frozen document sizes; Arabic gets more leading and never letter-spacing. Frozen sizes (name 22pt, body 10.5pt, meta 9.5pt) are checked and cannot change without a contract bump.
 - `template-spec.md`, `json-resume-mapping.md`, `worker-api.openapi.yaml`, `test-matrix.md`.
-- `reference/` resolver + validators. `corpus/` 9 cases, goldens (`*.resolved.json`, `*.lines.json` = expected extracted logical lines).
+- `reference/` resolver + validators. `corpus/` 10 cases, goldens (`*.resolved.json`, `*.lines.json` = expected extracted logical lines).
 
 ## Field path grammar (used by `fields` and `overrides`)
 `personal.<field>` | `personal.links.<linkId>` | `<sectionKind>.<itemId>` (hide a whole item) | `<sectionKind>.<itemId>.<field>` | `experience.<itemId>.bullets.<bulletId>`.

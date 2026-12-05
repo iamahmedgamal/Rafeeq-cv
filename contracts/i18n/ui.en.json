@@ -389,5 +389,6 @@
  "ui.web.title": "Use the website too",
  "ui.write.add": "Add a bullet",
  "ui.write.hint": "The preview updates as you type. Completeness is a quiet bar, never a requirement to export.",
- "ui.write.title": "Key Account Manager"
+ "ui.write.title": "Key Account Manager",
+ "ui.export.marks": "The PDF prints without harakat so its text stays searchable and copyable."
 }

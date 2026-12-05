@@ -39,6 +39,13 @@ sha256 must equal `Engine.kt`'s `TEMPLATE_SHA_PREFIX` (first 12 chars). A templa
 files**: `template.typ` and the engine's `template.typ.sha256` lock, or every engine render
 hard-fails with "refusing to render a stale or edited template".
 
+## Third-party notice
+
+`THIRD-PARTY-NOTICES.md` says what ships from other projects: the native engine's provenance (Typst 0.14.2, Apache-2.0
+reproduced in full) pinned to the sha256 of the `.so` that is actually in the tree, plus the path of each font's licence
+text. CI's `notice` job recomputes that hash and fails when the binary on disk no longer matches it, so a rebuilt `.so`
+cannot ship under an old notice.
+
 ## The biggest open item: the footer strip is never reserved on Android
 
 The web engine typesets a document twice: `foot=0`, count the pages, and `foot=1` only when it came out at two pages or

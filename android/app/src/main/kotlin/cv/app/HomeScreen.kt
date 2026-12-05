@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import cv.core.Edit
 
@@ -61,12 +62,12 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                     Hairline()
                     ClickRow({ go(Screen.CoverList) }) {
                         Text(env.t("ui.home.coverLetters"), Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        Chevron()
                     }
                     Hairline()
                     ClickRow({ go(Screen.Website) }) {
                         Text(env.t("ui.home.website"), Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        Chevron()
                     }
                 }
             }
@@ -154,3 +155,14 @@ private fun CvMenu(canDelete: Boolean, onDuplicate: () -> Unit, onDelete: () -> 
 }
 
 @Composable fun Modifier.defaultMinSizeTouch(): Modifier = this.then(minTouch())
+
+/**
+ * The trailing chevron on a tappable row. material-icons-core here is 1.4 (BOM 2023.06.01) and has no AutoMirrored
+ * set, so the icon is flipped by hand: it points right in a left-to-right layout and left in Arabic. Content
+ * description is null on purpose: the row is the button and already says what it does.
+ */
+@Composable
+private fun Chevron() {
+    val flip = if (LocalEnv.current.isRtl) -1f else 1f
+    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.graphicsLayer { scaleX = flip })
+}

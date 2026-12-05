@@ -18,6 +18,11 @@ name: CI
 #         libcvtypst.so, none of which this repo carries, so those tests are not run here at all.
 #         A green app job means the app sources compile, nothing more.
 
+# notice: the third-party notice carries the sha256 of the shipped libcvtypst.so and this job recomputes it.
+#         A rebuilt binary changes the hash, so the job fails until the notice is updated: a notice can never
+#         describe a binary that is not in the tree, and nobody has to guess whether the page is still true.
+#         It proves identity only, not completeness of the list.
+#
 on:
   push:
     branches: [main]
@@ -146,3 +151,37 @@ jobs:
             echo "- \`cv.app.PdfImportHostTest\`, \`cv.app.PdfImportSweepTest\`, \`cv.app.WarningBreakdownTest\` need \`-PimportFixturesDir\`, lane A's fixture tree."
             echo "- \`cv.app.AppBarShotTest\`, \`cv.app.ExportShotTest\`, \`cv.app.HomeLangShotTest\`, \`cv.app.PickerShotTest\` are Compose screenshot tests tuned for a 1 GB build box; they are not run here."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The notice is pinned to the binary, not to a version someone remembers.
+  notice:
+    name: notice (third-party notice pinned to the shipped .so)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The .so hashes to the value its notice carries
+        run: |
+          set -euo pipefail
+          so=android/app/src/main/jniLibs/arm64-v8a/libcvtypst.so
+          notice=android/THIRD-PARTY-NOTICES.md
+          test -f "$so" || { echo "::error::no native engine in the tree: $so"; exit 1; }
+          test -f "$notice" || { echo "::error::no third-party notice: $notice"; exit 1; }
+          actual=$(sha256sum "$so" | cut -d' ' -f1)
+          noticed=$(grep -oE 'sha256: [0-9a-f]{64}' "$notice" | head -1 | cut -d' ' -f2 || true)
+          if [ -z "$noticed" ]; then
+            echo "::error::$notice carries no 'sha256: <64 hex>' line, so nothing pins it to a binary"
+            exit 1
+          fi
+          {
+            echo "### third-party notice"
+            echo ""
+            echo "| | sha256 |"
+            echo "| --- | --- |"
+            echo "| binary on disk | \`$actual\` |"
+            echo "| notice | \`$noticed\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$actual" != "$noticed" ]; then
+            echo "::error::the .so on disk does not hash to the value in $notice: update the notice for this binary"
+            exit 1
+          fi
+          echo "notice is pinned to the shipped binary ($actual)"

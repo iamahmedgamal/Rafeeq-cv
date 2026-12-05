@@ -42,6 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cv.core.CvDocument
 import cv.core.CvView
@@ -72,7 +74,7 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
         SaveBadge(save)
         if (!denseBar) AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
         Box {
-            AppIconButton(AppIcons.Down, env.t("ui.common.more"), { menu = true })
+            AppIconButton(AppIcons.MoreVert, env.t("ui.common.more"), { menu = true })
             DropdownMenu(menu, { menu = false }) {
                 if (denseBar) DropdownMenuItem(text = { Text(env.t("ui.export.title")) }, onClick = { menu = false; go(Screen.Export(cvId)) })
                 DropdownMenuItem(text = { Text(env.t("ui.versions.title")) }, onClick = { menu = false; go(Screen.Versions(cvId)) })
@@ -90,11 +92,26 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
                     })
                 }
             }
-            Row(Modifier.padding(horizontal = env.tokens.space("s3").dp), verticalAlignment = Alignment.CenterVertically) {
-                if (tab != 2) ChipRow(listOf("p" to env.t("ui.edit.preview")), if (showPreview) "p" else null) { showPreview = !showPreview }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            // At the largest system font this row used to measure wider than the screen, and a Row that cannot shrink
+            // makes its parent wider: every card below it was drawn off the right edge. The chip takes whatever width is
+            // left and scrolls inside it; the counter keeps its own width and ellipsizes rather than pushing out.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = env.tokens.space("s3").dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (tab != 2) {
+                    Box(Modifier.weight(1f)) {
+                        ChipRow(listOf("p" to env.t("ui.edit.preview")), if (showPreview) "p" else null) { showPreview = !showPreview }
+                    }
+                } else {
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                }
                 // live page counter: updates whenever the preview/fit measure reports a new page count
-                Text(pages[cvId]?.let { env.t("ui.prev.pages", it) } ?: "", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    pages[cvId]?.let { env.t("ui.prev.pages", it) } ?: "",
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = env.tokens.space("s2").dp),
+                )
             }
             if (tab != 2 && !showPreview) PageMeasure(vm, cvId)
             val previewPane: @Composable () -> Unit = {
@@ -164,11 +181,20 @@ internal fun LookPicker(vm: AppViewModel, cv: CvView) {
     }
 }
 
+/**
+ * The include control. It used to be an eye, which says "look at this" - but this column decides what goes into the
+ * exported PDF, and an eye reads as a way to inspect something rather than as a setting. A switch says the state it is
+ * in, and the row's label is struck through when the field is left out, so the excluded ones are visible at a glance
+ * without reading every switch.
+ */
 @Composable
-fun EyeToggle(shown: Boolean, label: String, onToggle: () -> Unit) {
+fun IncludeSwitch(shown: Boolean, label: String, onToggle: () -> Unit) {
     val env = LocalEnv.current
     val state = env.t(if (shown) "ui.cv.shown" else "ui.cv.hidden")
-    AppIconButton(if (shown) AppIcons.Eye else AppIcons.EyeOff, "$label: $state", onToggle)
+    Switch(
+        checked = shown, onCheckedChange = { onToggle() },
+        modifier = Modifier.semantics { contentDescription = "$label: $state" },
+    )
 }
 
 /**
@@ -182,10 +208,10 @@ private fun PersonalFieldRow(label: String, sensitive: Boolean, shown: Boolean, 
     val env = LocalEnv.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label)
+            Text(label, textDecoration = if (shown) null else TextDecoration.LineThrough)
             if (sensitive) Muted(env.t("ui.cv.sensitive"))
         }
-        EyeToggle(shown, label, onToggle)
+        IncludeSwitch(shown, label, onToggle)
     }
 }
 
@@ -249,7 +275,7 @@ private fun ContentTab(vm: AppViewModel, cv: CvView, doc: CvDocument) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIconButton(AppIcons.Up, env.t("ui.cv.moveUp", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, -1) } })
                     AppIconButton(AppIcons.Down, env.t("ui.cv.moveDown", name), { vm.edit(id) { Edit.moveSection(it, id, s.id, 1) } })
-                    EyeToggle(s.visible, name) { vm.edit(id) { Edit.setSectionVisible(it, id, s.id, !s.visible) } }
+                    IncludeSwitch(s.visible, name) { vm.edit(id) { Edit.setSectionVisible(it, id, s.id, !s.visible) } }
                 }
                 if (s.kind != "summary") {
                     SecondaryButton(env.t(if (expanded == s.id) "ui.cv.hideItems" else "ui.cv.showItems"), { expanded = if (expanded == s.id) null else s.id })
@@ -277,8 +303,8 @@ private fun SectionItems(vm: AppViewModel, cv: CvView, doc: CvDocument, sectionI
         val itemPath = "$kind.$iid"
         val shown = inSel && Visibility.shown(cv, itemPath)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f))
-            EyeToggle(shown, label) {
+            Text(label, Modifier.weight(1f), textDecoration = if (shown) null else TextDecoration.LineThrough)
+            IncludeSwitch(shown, label) {
                 val wantShown = !shown
                 // selection (itemIds) is the include list; the eye also clears a hidden flag
                 vm.edit(id) { d0 ->

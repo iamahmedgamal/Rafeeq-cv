@@ -44,7 +44,10 @@ import java.util.Date
 /** Lane A's native engine plugs in here. Until it ships this is the fake (placeholder output, flagged in the UI). */
 object Engines {
     var pdf: PdfEngine = app.cv.pdf.UnavailablePdfEngine("not initialised")
-    fun uncovered(r: cv.core.ResolvedCv): List<String> = (pdf as? app.cv.pdf.TypstPdfEngine)?.uncovered(r) ?: emptyList()
+    /** A glyph probe, not a render: it must never be the reason a screen closes, so a native failure reads as "none". */
+    fun uncovered(r: cv.core.ResolvedCv): List<String> = try {
+        (pdf as? app.cv.pdf.TypstPdfEngine)?.uncovered(r) ?: emptyList()
+    } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { emptyList() }
 }
 
 @Composable

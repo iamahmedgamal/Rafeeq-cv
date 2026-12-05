@@ -252,7 +252,55 @@ def self_check(text):
     print("self-check: all 20 asserted values reproduced")
 
 
+SCHEMA = os.path.join(ROOT, "contracts/resolved-cv.schema.json")
+
+
+def validate(value, schema, path="render"):
+    """The contract's own rules, read from contracts/resolved-cv.schema.json rather than restated here."""
+    errs = []
+    t = schema.get("type")
+    if "const" in schema and value != schema["const"]:
+        errs.append(f"{path}: must be {schema['const']}, got {value!r}")
+    if t == "object":
+        if not isinstance(value, dict):
+            return [f"{path}: must be an object"]
+        for k in schema.get("required", []):
+            if k not in value:
+                errs.append(f"{path}.{k}: missing")
+        for k, sub in schema.get("properties", {}).items():
+            if k in value:
+                errs += validate(value[k], sub, f"{path}.{k}")
+    elif t == "array":
+        if not isinstance(value, list):
+            errs.append(f"{path}: must be an array")
+        for i, v in enumerate(value if isinstance(value, list) else []):
+            errs += validate(v, schema.get("items", {}), f"{path}[{i}]")
+    elif t == "string":
+        if not isinstance(value, str):
+            errs.append(f"{path}: must be a string, got {value!r}")
+        elif "pattern" in schema and not re.match(schema["pattern"], value):
+            errs.append(f"{path}: {value!r} does not match {schema['pattern']}")
+    elif t == "integer":
+        if not isinstance(value, int) or isinstance(value, bool):
+            errs.append(f"{path}: must be an integer, got {value!r}")
+    elif t == "number":
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            errs.append(f"{path}: must be a number, got {value!r}")
+    elif t == "boolean":
+        if not isinstance(value, bool):
+            errs.append(f"{path}: must be a boolean, got {value!r}")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            errs.append(f"{path}: {value} below {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errs.append(f"{path}: {value} above {schema['maximum']}")
+    return errs
+
+
 def write(path, block):
+    render_schema = json.load(open(SCHEMA, encoding="utf-8"))["$defs"]["Render"]
+    errs = validate(block, render_schema)
+    assert not errs, f"{os.path.basename(path)} does not satisfy the contract: {errs}"
     body = json.dumps(block, ensure_ascii=False, indent=2) + "\n"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

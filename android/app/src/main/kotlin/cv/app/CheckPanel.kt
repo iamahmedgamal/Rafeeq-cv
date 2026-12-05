@@ -179,8 +179,11 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
             val ps = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
             return if (raw == null) "\u27E6${f.messageKey}\u27E7" else env.t(f.messageKey, *ps)
         }
-        fun fixOf(f: Finding): String = (res?.second?.get(f.id) ?: "").trim().replace(Regex("\\s+"), " ")
-        val groups = shown.groupBy { f -> msgOf(f) + "\u0000" + fixOf(f) }.values.toList()
+        // One card per problem. The fix is not part of the identity: the engine writes a slightly different fix per
+        // place (it quotes the sibling bullet), so keying on it split one repeated word into two cards of nine places
+        // each that read identically except one digit, and the hero said eighteen while the list said two. The sentence
+        // plus the section it is in is the problem; the fixes belong to the places, and they open underneath.
+        val groups = shown.groupBy { f -> msgOf(f) + "\u0000" + (findingSubject(f.path) ?: "") }.values.toList()
         val visible = if (expanded) groups else groups.take(3)
         for (g in visible) {
             val f = g.first()
@@ -188,23 +191,32 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
                 // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
                 findingSubject(f.path)?.let { RowTitle(it) }
                 Text(msgOf(f))
-                if (g.size > 1) Muted(env.t("ui.check.occurs", g.size))
-                res?.second?.get(f.id)?.let { fix ->
-                    // The fix is the action: it can be taken away from here and used. Dismiss, below, is the quietest
-                    // control on the card, because the most prominent thing on a finding must not be making it vanish.
-                    Muted(env.t("ui.check.fix") + ": " + isolate(fix, env.isRtl))
-                    QuietButton(env.t("ui.check.copy"), { clipboard.setText(androidx.compose.ui.text.AnnotatedString(fix)) })
-                }
-                if (g.size > 1) {
+                if (g.size == 1) {
+                    // One place: the fix is the card's action, and it can be taken away from here and used.
+                    res?.second?.get(f.id)?.let { fix ->
+                        Muted(env.t("ui.check.fix") + ": " + isolate(fix, env.isRtl))
+                        QuietButton(env.t("ui.check.copy"), { clipboard.setText(androidx.compose.ui.text.AnnotatedString(fix)) })
+                    }
+                } else {
+                    Muted(env.t("ui.check.occurs", g.size))
                     TextButton(
                         { openGroup = if (openGroup == f.id) null else f.id },
                         Modifier.then(minTouch()),
                     ) { Text(if (openGroup == f.id) env.t("ui.check.placesHide") else env.t("ui.check.places", g.size)) }
                     if (openGroup == f.id) {
+                        // Each place carries its own fix and its own Copy, because the fix is written for that place: it
+                        // quotes the sentence that has to change. Eighteen fixes open at once would bury the card, so the
+                        // fixes only appear for the place the user opened, and one at a time.
                         for (x in g) {
-                            ClickRow({ onOpenField(x.path) }) {
-                                Text(pathLabel(x.path), Modifier.weight(1f))
-                                Chevron()
+                            Column(Modifier.fillMaxWidth()) {
+                                ClickRow({ onOpenField(x.path) }) {
+                                    Text(pathLabel(x.path), Modifier.weight(1f))
+                                    Chevron()
+                                }
+                                res?.second?.get(x.id)?.let { fx ->
+                                    Muted(env.t("ui.check.fix") + ": " + isolate(fx, env.isRtl))
+                                    QuietButton(env.t("ui.check.copy"), { clipboard.setText(androidx.compose.ui.text.AnnotatedString(fx)) })
+                                }
                             }
                         }
                     }

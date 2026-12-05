@@ -1,6 +1,5 @@
 {
- "version": "1.0.56",
- "templateSha12": "ea19fe3cbef5",
+ "version": "1.0.59",
  "inputs": {
   "resolver": "3ed91c6de7e2f552182ce6d633f43b293f00d281a87d5de84f769678a7370c72",
   "catalogAr": "ef05fd9072f5ae539eefcf9f5b2c783a3659d483c4ebccaf76cacb08cd9c4499",

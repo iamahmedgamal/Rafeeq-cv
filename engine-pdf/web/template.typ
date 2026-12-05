@@ -22,6 +22,7 @@
   "sidebar-1": (name: (21pt, 20pt), role: (9.5pt, 10.5pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 10pt, entrygap: 9pt, bulletgap: 2.2pt, margin: 14),
   "sidebarcolour-1": (name: (21pt, 20pt), role: (9.5pt, 10.5pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 10pt, entrygap: 9pt, bulletgap: 2.2pt, margin: 14),
   "timeline-1": (name: (22pt, 21pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 12pt, entrygap: 11pt, bulletgap: 2.4pt, margin: 16),
+  "tabular-1": (name: (22pt, 21pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 12pt, entrygap: 10pt, bulletgap: 2.4pt, margin: 16),
   "framed-1": (name: (26pt, 24pt), role: (10pt, 11pt), contact: 8.5pt, sec: (10pt, 12.5pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 16),
 ).at(data.templateId, default: none)
 // Level 3 is maximum compression: every look comes down to one dense floor, so a look's roomier defaults cannot cost a page when the user asks for fewer pages. Gaps never exceed the clean-1 values and leading never exceeds it either; the 1em floor above headings still applies on top.
@@ -49,6 +50,10 @@
 #let tl-gap = 4mm
 #let tl-ind = tl-w + tl-gap
 #let tl-side = if isr { "right" } else { "left" }
+// tabular: dates in a 30 mm label column beside each role, inside the text column, with an accent rule under each heading
+#let tab-look = tpl == "tabular-1"
+#let lab-w = if tab-look { 30mm } else { tl-w }
+#let lab-gap = if tab-look { 6mm } else { tl-gap }
 #let mx0 = calc.max(12, P.margin + off) * 1mm
 #let mxb = if lvl >= 2 { calc.min(mx0, 12mm) } else { mx0 }
 #let band-look = tpl in ("band-1", "bandcolour-1", "creative-1")
@@ -170,6 +175,12 @@
       #grid(columns: (auto, 1fr), column-gutter: 6pt, align: horizon, box(width: 7pt, height: 7pt, fill: accent), lab)
       #v(if isr { 3pt } else { 2pt })
       #line(length: 100%, stroke: 2pt + accent)
+    ]
+  } else if tab-look {
+    block(above: above, below: 4pt * gap, breakable: false, sticky: true, width: 100%)[
+      #lab
+      #v(if isr { 2.5pt } else { 1.5pt })
+      #line(length: 100%, stroke: 0.8pt + accent)
     ]
   } else {
     block(above: above, below: 4pt * gap, breakable: false, sticky: true, width: 100%)[
@@ -345,8 +356,8 @@
   let fb = ls.position(l => l.role == "bullet")
   let fb = if fb == none { ls.len() } else { fb + 1 }
   let head0 = ls.slice(0, calc.min(fb, ls.len()))
-  let dtl = if tl { head0.find(l => l.role == "date") } else { none }
-  let head = if tl { head0.filter(l => l.role != "date") } else { head0 }
+  let dtl = if tl or tab-look { head0.find(l => l.role == "date") } else { none }
+  let head = if tl or tab-look { head0.filter(l => l.role != "date") } else { head0 }
   let rest = ls.slice(calc.min(fb, ls.len()))
   let keep = calc.min(2, rest.len())
   let mid = rest.slice(0, rest.len() - keep)
@@ -376,14 +387,14 @@
     if mid.len() > 0 { block(breakable: true, below: 0pt, above: bl + P.bulletgap * gap)[#rls(mid)] },
     if keep > 0 { block(breakable: false, below: 4pt * gap, above: bl + P.bulletgap * gap)[#rls(end)] },
   ).join()
-  if tl and dtl != none {
+  if (tl or tab-look) and dtl != none {
     // the date and the entry head share one unbreakable block, so a page break can never separate them; the bullets
     // continue in the main column
     let rld(l) = par(text(size: rbody, fill: muted, { show "\u{2013}": set text(font: "Noto Naskh Arabic"); runstr(l.runs) }))
-    let wrap(x, ab) = block(above: ab, below: 0pt, width: 100%, inset: ((tl-side): tl-ind))[#x]
+    let wrap(x, ab) = block(above: ab, below: 0pt, width: 100%, inset: if tab-look { (x: 0pt) } else { ((tl-side): tl-ind) })[#x]
     (
       block(above: abv, below: if rest.len() == 0 { 4pt * gap } else { 0pt }, breakable: false)[
-        #grid(columns: (tl-w, 1fr), column-gutter: tl-gap, align: top, block(breakable: false)[#rld(dtl)], headr)],
+        #grid(columns: (lab-w, 1fr), column-gutter: lab-gap, align: top, block(breakable: false)[#rld(dtl)], headr)],
       if mid.len() > 0 { wrap(block(breakable: true, above: 0pt, below: 0pt)[#rls(mid)], bl + P.bulletgap * gap) },
       if keep > 0 { wrap(block(breakable: false, above: 0pt, below: 4pt * gap)[#rls(end)], bl + P.bulletgap * gap) },
     ).join()

@@ -322,7 +322,7 @@ def main():
     except FileNotFoundError:
         pass
 
-    for d in ("tokens", "stress"):
+    for d in ("tokens", "stress", "letter", "rtl"):
         p = os.path.join(HERE, d)
         if os.path.isdir(p):
             for f in os.listdir(p):
@@ -378,6 +378,21 @@ def main():
             sha = write(os.path.join(HERE, name), b)
             manifest["blocks"].append(dict(stress_inputs, file=name, look=look, level=level,
                                            fontSizeScale=scale, sha256=sha))
+
+    # 4. the two axes the base set holds fixed: page size and direction. Each file differs from its base counterpart in
+    # exactly one field, so the full grid would be 152 copies of a one-field delta; levels 0 and 3 cover both ends of the
+    # level axis, where the caps and the pad/gap factors fire.
+    for name, kw, extra in (("letter", {"page": "Letter"}, {"page": "Letter"}),
+                            ("rtl", {"direction": "rtl"}, {"dir": "rtl"})):
+        set_inputs = dict(base_inputs, **extra)
+        manifest["sets"][name] = dict(set_inputs, note=f"{name} axis, levels 0 and 3 only: every value except "
+                                                        f"{'page size' if name == 'letter' else 'direction'} equals the base set")
+        for look in looks:
+            for level in (0, 3):
+                b = build(text, look, level=level, **kw)
+                fname = f"{name}/{look}.L{level}.json"
+                sha = write(os.path.join(HERE, fname), b)
+                manifest["blocks"].append(dict(set_inputs, file=fname, look=look, level=level, sha256=sha))
 
     with open(os.path.join(HERE, "MANIFEST.json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")

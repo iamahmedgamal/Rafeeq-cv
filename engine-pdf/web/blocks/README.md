@@ -10,6 +10,12 @@ block branches can be measured instead of assumed. Each file is the object alone
 | `.` | `<look>.L<level>.json`, 19 looks x levels 0-3 = 76 | case `02-en-experienced`, A4, LTR, margins `normal`, `fontSizeScale` 1.0, accent `#141414` |
 | `tokens/` | `<look>.L<level>.json`, 10 looks x 4 = 40 | the same, with `accent` set to that look's `templates.items.<look>.colour` in `contracts/tokens.json` |
 | `stress/` | 6 | case `06-ar-multi-page`, A4, **RTL**, margins `normal`, accent `#141414`; looks `sidebar-1`, `band-1`, `creative-1` at levels 0 and 3, and `band-1` at level 0 with `fontSizeScale` 1.4 |
+| `letter/` | 38 | the base inputs on **Letter** (215.9 x 279.4), 19 looks at levels 0 and 3. Only the page differs from the base set |
+| `rtl/` | 38 | the base inputs in **RTL**, 19 looks at levels 0 and 3. Only `inputs.dir` differs from the base set |
+
+The last two exist because the base set holds page size and direction fixed, and both are things the block stores. They
+cover levels 0 and 3 rather than all four: the level axis is already covered 4-deep in the base set, and each of these
+files differs from its base counterpart in exactly one field, so the full grid would be 152 copies of a one-field delta.
 
 `MANIFEST.json` lists every file with its sha256, its inputs and the template sha256 the blocks were built against
 (`44cfd87af537`). `gen.py` wrote all of it.

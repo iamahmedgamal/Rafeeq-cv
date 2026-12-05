@@ -49,10 +49,11 @@ class RenderBlockFixturesTest {
             }.toMap()
         }
 
-    private fun build(look: String, level: Int, dir: String = "ltr", scale: Double = 1.0, accent: String = "#141414") =
+    private fun build(look: String, level: Int, dir: String = "ltr", scale: Double = 1.0, accent: String = "#141414",
+                      page: String = "A4") =
         assertNotNull(
             RenderSnapshot.build(template, look, "normal", level, false, dir, scale, accent,
-                app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, "A4", pageMm),
+                app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, page, pageMm),
             "RenderSnapshot.build returned null for $look at level $level: the template no longer parses into the table",
         )
 
@@ -86,12 +87,24 @@ class RenderBlockFixturesTest {
         check("stress/creative-1.L3.json", build("creative-1", 3, dir = "rtl"))
     }
 
-    /** The set is only evidence if it is complete: 76 + 40 + 6, and nothing the template has is missing from it. */
+    /** The page-size axis: Letter, at levels 0 and 3. Every value except the page differs from the base set. */
+    @Test fun theLetterSetMatches() {
+        for (look in looks) for (level in intArrayOf(0, 3)) check("letter/$look.L$level.json", build(look, level, page = "Letter"))
+    }
+
+    /** The direction axis: RTL, at levels 0 and 3. Only inputs.dir differs from the base set. */
+    @Test fun theRtlSetMatches() {
+        for (look in looks) for (level in intArrayOf(0, 3)) check("rtl/$look.L$level.json", build(look, level, dir = "rtl"))
+    }
+
+    /** The set is only evidence if it is complete: 76 + 40 + 6 + 38 + 38, and nothing the template has is missing. */
     @Test fun everyLookAndLevelIsCovered() {
         assertEquals(19, looks.size, "the template's look table")
         assertEquals(76, File(blocks).listFiles()!!.count { it.isFile && it.name.endsWith(".json") && it.name != "MANIFEST.json" })
         assertEquals(40, File(blocks, "tokens").listFiles()!!.count { it.isFile })
         assertEquals(6, File(blocks, "stress").listFiles()!!.count { it.isFile })
+        assertEquals(38, File(blocks, "letter").listFiles()!!.count { it.isFile }, "19 looks x levels 0 and 3")
+        assertEquals(38, File(blocks, "rtl").listFiles()!!.count { it.isFile }, "19 looks x levels 0 and 3")
         for (look in looks) for (level in 0..3) {
             if (!File(blocks, "$look.L$level.json").exists()) fail("no fixture for $look at level $level")
         }

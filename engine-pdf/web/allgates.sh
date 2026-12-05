@@ -14,7 +14,7 @@ for pkg in @myriaddreamin/typst.ts @myriaddreamin/typst-ts-web-compiler pdfjs-di
 done
 if [ -n "$missing" ]; then
   echo "DEPENDENCIES MISSING:$missing"
-  echo "  Install them first: cd engine-pdf/web && npm install   (versions: see web/package.json)"
+  echo "  Install them first: cd engine-pdf/web && npm ci   (package-lock.json pins the versions)"
   echo "  Nothing was run, so nothing here is a pass or a failure."
   echo "ALLGATES FAILED"; exit 1
 fi

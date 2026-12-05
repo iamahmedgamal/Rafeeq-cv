@@ -46,8 +46,11 @@ Two setup facts, both learned the hard way:
 
 1. Dependencies. engine.mjs imports @myriaddreamin/typst.ts and @myriaddreamin/typst-ts-web-compiler, and seven gates
    import pdfjs-dist. None of them is vendored in this tree, so a fresh copy cannot run a single gate until you
-   `cd engine-pdf/web && npm install`. allgates.sh checks for the three packages first and stops with a named message
-   rather than letting every gate print a stack trace.
+   `cd engine-pdf/web && npm ci` first (package-lock.json pins the versions; it ships in this tree). allgates.sh checks
+   for the three packages and stops with a named message rather than letting every gate print a stack trace.
+   package-lock.json is committed and is the only source of versions: npm ci reproduces exactly the versions the
+   numbers in this README were measured on. If a resolved version differs from the one a measurement names, that is a
+   finding to report, not something to re-install around.
 2. The case set. web/cases holds the 36 resolved cases, and cases.mjs is the only place that decides where cases come
    from (CASES=<dir> overrides it). The contracts tar does not carry them: it packs contracts/ only. Every gate takes
    its case list from cases.mjs, so no gate reads a working directory of one machine.

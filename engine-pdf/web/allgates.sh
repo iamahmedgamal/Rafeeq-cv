@@ -25,7 +25,7 @@ fail=0
 out=$(mktemp)
 node cases.mjs > "$out" 2>&1 || { echo "FAILED: cases.mjs preflight"; cat "$out"; rm -f "$out"; echo "ALLGATES FAILED"; exit 1; }
 tail -1 "$out"
-gates=${ALLGATES_GATES:-"headcheck.mjs groupcheck.mjs casecheck.mjs rawcheck.mjs datecheck.mjs pagecheck.mjs framecheck.mjs inkcheck.mjs textcontrast.mjs photogate.mjs railcheck.mjs panelcheck.mjs font-guard-test.mjs"}
+gates=${ALLGATES_GATES:-"headcheck.mjs groupcheck.mjs casecheck.mjs rawcheck.mjs datecheck.mjs pagecheck.mjs framecheck.mjs inkcheck.mjs textcontrast.mjs photogate.mjs railcheck.mjs panelcheck.mjs font-guard-test.mjs markgate.mjs"}
 # One look at a time. A gate that renders all three default looks in one process holds three looks of PDFs and rasters at
 # once: headcheck at 36 cases x 3 looks was killed by the kernel at ~79 s and 1.9 GB on a small box (exit 137), so the
 # default sweep could not complete there. Chunking per look caps the ceiling at one look and makes the sweep safe to run

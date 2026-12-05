@@ -209,8 +209,12 @@ export function expectedLines(r) {
     if (tags) {
       const gl = it => (it.lines[0].group ? j(it.lines[0].group) : null);
       const ungrouped = s.items.filter(it => !gl(it));
+      // Per run, not per label: each label line opens a group that runs until the next label line, so a label that
+      // comes back later opens a second group and prints again (template-spec.md, skill group order). Merging by label
+      // was the resolver disagreeing with the spec and with the template; no shipped case repeated a label, which is
+      // why it survived. Case 12 pins it: A, B, A.
       const groups = [];
-      for (const it of s.items) { const g = gl(it); if (!g) continue; let seg = groups.find(x => x.label === g); if (!seg) { seg = { label: g, items: [] }; groups.push(seg); } seg.items.push(it); }
+      for (const it of s.items) { const g = gl(it); if (!g) continue; if (!groups.length || groups[groups.length - 1].label !== g) groups.push({ label: g, items: [] }); groups[groups.length - 1].items.push(it); }
       if (ungrouped.length) out.push(ungrouped.map(it => j(it.lines[0].runs)).join('  ·  '));
       for (const g of groups) { out.push(g.label + ':'); out.push(g.items.map(it => j(it.lines[0].runs)).join('  ·  ')); }
     } else for (const i of s.items) for (const l of i.lines) out.push(j(l.runs));

@@ -81,6 +81,10 @@ jobs:
           java-version: '17'
 
       - uses: android-actions/setup-android@v3
+        with:
+          # Not the action's default "tools platform-tools": the current repository has no package named
+          # "tools", so that default fails with "Failed to find package 'tools'".
+          packages: platform-tools
 
       - name: Install SDK 33
         run: |

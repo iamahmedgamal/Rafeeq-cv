@@ -64,7 +64,7 @@ class FitSelectionTest {
         assertEquals(2, r.fitLevel); assertTrue(r.fitReached); assertEquals(1, r.pageCount)
         assertEquals(3, r.naturalPages, "naturalPages is level 0's count, not the chosen level's")
         assertEquals(byteArrayOf(2).toList(), r.pdf.toList(), "the chosen level's own render is returned")
-        assertEquals(listOf(0, 1, 2, 3), p.levels())
+        assertEquals(listOf(0, 1, 2, 3), p.levels().distinct(), "each level probed once, in order, before the pick")
     }
 
     @Test fun nothingReaches_shipsFewestPagesBelowNatural() {

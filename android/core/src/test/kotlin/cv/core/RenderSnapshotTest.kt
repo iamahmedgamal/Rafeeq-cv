@@ -18,7 +18,7 @@ class RenderSnapshotTest {
     private val pageMm = mapOf("A4" to (210.0 to 297.0), "Letter" to (215.9 to 279.4))
 
     private fun build(look: String, margins: String = "normal", level: Int = 0, scale: Double = 1.0, accent: String = "#141414") =
-        RenderSnapshot.build(text, look, margins, level, false, "ltr", scale, accent, "108bf253ff6c", "A4", pageMm)
+        RenderSnapshot.build(text, look, margins, level, false, "ltr", scale, accent, app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, "A4", pageMm)
 
     private fun s(b: JsonObject?, path: String): String {
         val parts = path.split('.')
@@ -51,7 +51,7 @@ class RenderSnapshotTest {
         assertEquals("0", s(b, "fitLevel"))
         assertEquals("1", s(b, "schema"))
         assertEquals("clean-1", s(b, "templateId"))
-        assertEquals("108bf253ff6c", s(b, "templateHash"))
+        assertEquals(app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, s(b, "templateHash"))
         assertEquals("#141414", s(b, "accent"))
         assertEquals("true", s(b, "rail.dropped"), "clean-1 has no rail")
         assertTrue(b["band"] == null, "clean-1 draws no band")

@@ -64,14 +64,22 @@ class TypstPdfEngine(private val template: String, private val fonts: List<ByteA
         )
     }
 
-    /** Low-level: level 0, no fitting. [templateName] is ignored; the template comes from resolved.templateId. */
-    override fun render(resolved: ResolvedCv, template: String): ByteArray = backend.render(this.template, data(resolved), 0, fonts).first
+    /** Low-level: no fitting. A document with a block renders at the level the block was measured at; without one, level 0. */
+    override fun render(resolved: ResolvedCv, template: String): ByteArray =
+        backend.render(this.template, data(resolved), cv.core.RenderSnapshot.levelOf(resolved.render) ?: 0, fonts).first
 
     override fun renderPdf(resolved: ResolvedCv, opts: PdfOptions): PdfResult {
         val d = data(resolved)
         val unc = uncovered(resolved)
+        // A document that carries a block renders at the level it was measured at: its stored values are the ones for that
+        // level, so an export never re-derives them at level 0. A fit sweep still probes 0..3 and the template uses the
+        // stored values only at the level they were computed for, so the sweep can still find a level that fits.
+        val stored = cv.core.RenderSnapshot.levelOf(resolved.render)
+        if (opts.fit != "auto") {
+            val at = backend.render(template, d, stored ?: 0, fonts)
+            return PdfResult(at.first, at.second, stored ?: 0, at.second <= opts.target, at.second, unc)
+        }
         val natural = backend.render(template, d, 0, fonts)
-        if (opts.fit != "auto") return PdfResult(natural.first, natural.second, 0, natural.second <= opts.target, natural.second, unc)
         val runs = arrayListOf(natural)
         if (natural.second > opts.target) for (l in 1..3) runs.add(backend.render(template, d, l, fonts))
         val pick = chooseFit(runs.map { it.second }, opts.target)
@@ -104,7 +112,7 @@ object NativePost {
 /** Builds the Typst-backed engine from bundled assets, or an [UnavailablePdfEngine] carrying the reason. Never a fake PDF. */
 object PdfBundle {
     /** Template of engine v22 to v26 (lane A). Changing the template asset requires a contract bump and a new prefix here. */
-    const val TEMPLATE_SHA_PREFIX = "108bf253ff6c" // contracts 1.0.65 template with rail-keep-whole removed: one copy of a clipped contact, never two
+    const val TEMPLATE_SHA_PREFIX = "fe61c11aed0a" // contracts 1.0.65 template that reads the render block (STYLE-SURFACE-SPEC 6a)
 
     fun create(text: (String) -> String, bytes: (String) -> ByteArray, backend: TypstBackend): PdfEngine = try {
         val template = text("pdf/template.typ")

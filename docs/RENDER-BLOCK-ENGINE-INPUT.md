@@ -1,8 +1,9 @@
 # The render block in the engine input: the exact shape the web side must produce and read
 
-For the template fork lane, 2026-12-05. The Android side already produces and carries this shape (commit 48387bf); this
-file is the shape itself, so the web side does not have to rediscover it. Contract: `contracts/resolved-cv.schema.json`
-and `contracts/cv.schema.json`, `$defs/Render`.
+For the template fork lane, 2026-12-05. The Android side produces and carries this shape, and `template.typ` now reads it
+(android asset `fe61c11aed0a`); the web lane copies that one file and re-blesses its lock. This file is the shape itself,
+so the web side does not have to rediscover it. Contract: `contracts/resolved-cv.schema.json` and `contracts/cv.schema.json`,
+`$defs/Render`.
 
 ## One name, one place
 
@@ -18,7 +19,7 @@ and `contracts/cv.schema.json`, `$defs/Render`.
   "schema": 1,
   "fitLevel": 0,
   "templateId": "clean-1",
-  "templateHash": "108bf253ff6c",
+  "templateHash": "fe61c11aed0a",
   "page": { "width": "210mm", "height": "297mm" },
   "size": {
     "name":    { "ltr": "24pt", "rtl": "23pt" },
@@ -86,8 +87,17 @@ A band look (`band-1`, `bandcolour-1`, `creative-1`) adds one more object, with 
    name at 24/23pt, lead at 0.756/0.886em, secgap 12pt, entrygap 7pt, body 10pt; level 2 collapses the sides to 12mm and
    keeps each look's own floor, 15mm cards, 14.5mm band and twotone, 12.3mm boldheaders, marker, magazine), and the body
    is already scaled by `fontSizeScale` at levels 0-2. Nothing is recomputed at render time.
-5. **`templateHash` must match the template that compiles.** If the block records `108bf253ff6c` and the engine's
-   template is a different revision, the block and the document disagree: that is a refusal, not a silent retune.
+5. **`templateHash` is provenance, not a gate.** A mismatch is expected and is the whole point: a document saved under
+   revision `108bf253ff6c` keeps rendering its own values under `fe61c11aed0a`. Refusing on the hash would strand every
+   saved document the moment the template is edited again. What is refused is a block for a *different look*
+   (`templateId` mismatch), a missing key, and an unknown `schema`.
+6. **The values belong to their fit level.** `template.typ` applies them only when the level the engine asks for equals
+   the block's `fitLevel`; at any other level it derives from the table, exactly as a document without a block, so a fit
+   sweep can still find a level that fits. An export asks for the stored level (the engine renders at `fitLevel`, not 0).
+7. **Three things are not stored and are still applied by the template**, all of them functions of the level or of the
+   page count, not of the look: the level-1 leading reduction (0.08em), the footer's 4mm bottom allowance when a footer
+   prints, and the level factors on gaps and insets (`gap` 1.0/0.6, `pad` 1.0/0.3). Everything the block does carry
+   overrides the table; these three compose with it exactly as they composed with the table.
 
 ## Where the numbers come from (Android reference)
 
@@ -97,7 +107,15 @@ the template text. `RenderSnapshotTest` pins every one of them against the real 
 
 ## Parity expectation
 
-The web tree's `template.typ` is `3a92eb78`; the Android asset is `108bf253` (the reference revision, and the one
-`PdfBundle.TEMPLATE_SHA_PREFIX` expects). The web tree takes `108bf253`, never the reverse. Once both read the block,
-the same document must produce the same block, and the same block must produce the same page on both engines: the block
-is the place that sameness can be checked byte for byte, before any PDF is compared.
+The web tree is now byte-identical to the Android asset (`108bf253`, commit bd73728), and the block-reading revision is
+`fe61c11aed0a`, authored once in `android/app/src/main/assets/pdf/template.typ`. The web tree copies that file and
+re-blesses `template.typ.sha256`; nobody hand-edits the second copy, and `PdfBundle.TEMPLATE_SHA_PREFIX` in `Engine.kt`
+is the Android side of the same hash. Once both read the block, the same document must produce the same block, and the
+same block must produce the same page on both engines: the block is the place that sameness can be checked byte for
+byte, before any PDF is compared.
+
+## What the template refuses, in its own words
+
+`panic("render block incomplete: size.body, inputs.dir")`, `panic("render block schema 2 is not 1")`, and
+`panic("render block is for sidebar-1, the document is clean-1")`. A panic fails the compile, so the app shows a reason
+instead of a page rendered from half a snapshot.

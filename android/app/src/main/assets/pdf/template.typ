@@ -1,8 +1,39 @@
 #let data = json(bytes(sys.inputs.at("data")))
+// ---- render block (STYLE-SURFACE-SPEC 6a, contracts 1.0.65). When the document carries one, the values below are the
+// document's own literals and nothing is derived again; absent, every line computes exactly as it did before. A block
+// that is present must be complete: a missing value is refused, never filled with a default.
+#let rb = data.at("render", default: none)
+#let len-of(s) = float(s.slice(0, s.len() - 2))
+#let mmv(s) = len-of(s) * 1mm
+#let ptv(s) = len-of(s) * 1pt
+#let emv(s) = len-of(s) * 1em
+#let rb-required = ("schema", "fitLevel", "templateId", "templateHash", "page", "size", "margins", "rail", "accent", "inputs")
+#let rb-missing(r) = {
+  let top = rb-required.filter(k => not (k in r))
+  let page = if "page" in r { ("width", "height").filter(k => not (k in r.page)).map(k => "page." + k) } else { () }
+  let size = if "size" in r { ("name", "role", "contact", "sec", "track", "body", "lead", "secgap", "entrygap", "bulletgap").filter(k => not (k in r.size)).map(k => "size." + k) } else { () }
+  let pairs = if "size" in r {
+    ("name", "role", "sec", "lead").map(p => if p in r.size { ("ltr", "rtl").filter(k => not (k in r.size.at(p))).map(k => "size." + p + "." + k) } else { () }).flatten()
+  } else { () }
+  let margins = if "margins" in r { ("top", "bottom", "start", "end").filter(k => not (k in r.margins)).map(k => "margins." + k) } else { () }
+  let rail = if "rail" in r and not ("dropped" in r.rail and r.rail.dropped == true) { ("dropped", "width", "gap", "pad", "textWidth", "body", "contact").filter(k => not (k in r.rail)).map(k => "rail." + k) } else { () }
+  let inputs = if "inputs" in r { ("footer", "dir", "fontSizeScale").filter(k => not (k in r.inputs)).map(k => "inputs." + k) } else { () }
+  let band = if "band" in r { ("reversed", "fill", "padding", "outset", "insetTop", "insetBottom", "marginFloor", "sectionGapMul").filter(k => not (k in r.band)).map(k => "band." + k) } else { () }
+  top + page + size + pairs + margins + rail + inputs + band
+}
+#if rb != none {
+  let bad = rb-missing(rb)
+  if bad.len() > 0 { panic("render block incomplete: " + bad.join(", ")) }
+  if rb.schema != 1 { panic("render block schema " + str(rb.schema) + " is not 1") }
+}
 #let lvl = int(sys.inputs.at("level", default: "0"))
-#let foot = int(sys.inputs.at("foot", default: "0"))
 #let tpl = data.templateId
-#let isr = data.dir == "rtl"
+#if rb != none and rb.templateId != tpl { panic("render block is for " + rb.templateId + ", the document is " + tpl) }
+// The block's values belong to the level it was computed at. Any other level is a fit probe: it derives from the table,
+// exactly as a document without a block does, so a sweep can still find the level that fits.
+#let use-rb = rb != none and lvl == rb.fitLevel
+#let foot = if rb != none { if rb.inputs.footer { 1 } else { 0 } } else { int(sys.inputs.at("foot", default: "0")) }
+#let isr = if rb != none { rb.inputs.dir == "rtl" } else { data.dir == "rtl" }
 // v2 look (lane G redesign): per-template numbers. Arabic values differ only where the script needs it.
 #let P = (
   "clean-1": (name: (24pt, 23pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.756em, 0.886em), secgap: 12pt, entrygap: 7pt, bulletgap: 2.6pt, margin: 15),
@@ -30,22 +61,38 @@
   name: (calc.min(P.name.at(0), 24pt), calc.min(P.name.at(1), 23pt)), role: P.role, contact: P.contact, sec: P.sec, track: P.track, body: P.body,
   lead: (calc.min(P.lead.at(0), 0.756em), calc.min(P.lead.at(1), 0.886em)),
   secgap: calc.min(P.secgap, 12pt), entrygap: calc.min(P.entrygap, 7pt), bulletgap: P.bulletgap, margin: P.margin) } else { P }
+#let Pt = P
+#let P = if use-rb { (
+  name: (ptv(rb.size.name.ltr), ptv(rb.size.name.rtl)),
+  role: (ptv(rb.size.role.ltr), ptv(rb.size.role.rtl)),
+  contact: ptv(rb.size.contact),
+  sec: (ptv(rb.size.sec.ltr), ptv(rb.size.sec.rtl)),
+  track: emv(rb.size.track),
+  body: ptv(rb.size.body),
+  lead: (emv(rb.size.lead.ltr), emv(rb.size.lead.rtl)),
+  secgap: ptv(rb.size.secgap),
+  entrygap: ptv(rb.size.entrygap),
+  bulletgap: ptv(rb.size.bulletgap),
+  margin: Pt.margin,
+) } else { Pt }
 #let L = (i) => if isr { i.at(1) } else { i.at(0) }
 #let pad = if lvl >= 3 { 0.3 } else { 1.0 }
 #let off = (compact: -3, normal: 0, relaxed: 4).at(data.style.margins, default: 0)
 // sidebar family: a 58 mm rail at the start margin (4 mm insets, 50 mm of text) carries the contacts, the skills and the
 // languages; the main column carries the name and everything else. The rail is a second reading block, never a second
 // column of roles. Page margins are asymmetric: start 14 + 58 + 8 = 80 mm, end 14 mm.
-#let side-look = tpl in ("sidebar-1", "sidebarcolour-1")
+#let side-look = if rb != none { not rb.rail.dropped } else { tpl in ("sidebar-1", "sidebarcolour-1") }
 #let side-colour = tpl == "sidebarcolour-1"
-#let rail-w = 58mm
-#let rail-gap = 8mm
-#let rail-pad = 4mm
-#let rail-text-w = rail-w - 2 * rail-pad
-#let rbody = 8.5pt
+// the rail's numbers do not vary by fit level, so the block's own numbers are used whenever it has a rail
+#let rail-stored = rb != none and not rb.rail.dropped
+#let rail-w = if rail-stored { mmv(rb.rail.width) } else { 58mm }
+#let rail-gap = if rail-stored { mmv(rb.rail.gap) } else { 8mm }
+#let rail-pad = if rail-stored { mmv(rb.rail.pad) } else { 4mm }
+#let rail-text-w = if rail-stored { mmv(rb.rail.textWidth) } else { rail-w - 2 * rail-pad }
+#let rbody = if rail-stored { ptv(rb.rail.body) } else { 8.5pt }
 // Rail contacts keep their own size token: a clipped contact is one line, so its size is tuned on its own without
 // moving the skills, the languages or the rail headings.
-#let rcontact = 8.5pt
+#let rcontact = if rail-stored { ptv(rb.rail.contact) } else { 8.5pt }
 #let rail-edge = if isr { "left" } else { "right" }
 // timeline: a 26 mm date rail with a hairline down the page, the role text in the main column. Dates stay text.
 #let tl-look = tpl == "timeline-1"
@@ -59,14 +106,19 @@
 #let lab-gap = if tab-look { 6mm } else { tl-gap }
 #let mx0 = calc.max(12, P.margin + off) * 1mm
 #let mxb = if lvl >= 2 { calc.min(mx0, 12mm) } else { mx0 }
-#let band-look = tpl in ("band-1", "bandcolour-1", "creative-1")
-#let mx = if tpl == "cards-1" { calc.max(mxb, 15mm) } else if band-look or tpl == "twotone-1" { calc.max(mxb, 14.5mm) } else if tpl in ("boldheaders-1", "marker-1", "magazine-1") { calc.max(mxb, 12.3mm) } else { mxb }
-#let mstart = if side-look { mx + rail-w + rail-gap } else { mx }
-#let my = if lvl >= 2 { 12mm } else { calc.max(12mm, mx0 - 4mm) }
-#let mtop = my + (if lvl >= 3 { 0.3mm } else { 1.0mm })
-#let mbot = my + (if foot == 1 { 5.2mm } else { 1.2mm })
+#let band-look = if rb != none { "band" in rb } else { tpl in ("band-1", "bandcolour-1", "creative-1") }
+// the half section gap before a band's first section: stored with the band, 0.5 by the template's own rule
+#let band-mul(first) = if use-rb and "band" in rb { if first { rb.band.sectionGapMul } else { 1.0 } } else { if band-look and first { 0.5 } else { 1.0 } }
+#let mx = if use-rb { mmv(rb.margins.end) } else if tpl == "cards-1" { calc.max(mxb, 15mm) } else if band-look or tpl == "twotone-1" { calc.max(mxb, 14.5mm) } else if tpl in ("boldheaders-1", "marker-1", "magazine-1") { calc.max(mxb, 12.3mm) } else { mxb }
+#let mstart = if use-rb { mmv(rb.margins.start) } else if side-look { mx + rail-w + rail-gap } else { mx }
+// the header allowance is not stored, so the header's own offset is recovered from the stored top
+#let my = if use-rb { mmv(rb.margins.top) - (if lvl >= 3 { 0.3mm } else { 1.0mm }) } else if lvl >= 2 { 12mm } else { calc.max(12mm, mx0 - 4mm) }
+#let mtop = if use-rb { mmv(rb.margins.top) } else { my + (if lvl >= 3 { 0.3mm } else { 1.0mm }) }
+// the block stores the bottom margin with the footer off (1.2mm allowance); a document that prints a footer needs the
+// 5.2mm allowance, so the 4mm difference is added here, exactly as the no-block path adds it from the same base
+#let mbot = if use-rb { mmv(rb.margins.bottom) + (if foot == 1 { 4.0mm } else { 0mm }) } else { my + (if foot == 1 { 5.2mm } else { 1.2mm }) }
 #let scale = data.style.fontSizeScale
-#let body = if lvl >= 3 { calc.min(10pt, P.body) } else { P.body * scale }
+#let body = if use-rb { ptv(rb.size.body) } else if lvl >= 3 { calc.min(10pt, P.body) } else { P.body * scale }
 #let gap = if lvl >= 1 { 0.6 } else { 1.0 }
 // Spacing floor (v1.0.27): a section heading and an entry heading keep at least one body line (1em of the body size) above them at EVERY level.
 #let floor = body
@@ -76,13 +128,13 @@
 #let bulcol = rgb("#6B6B6B")
 #let hair = rgb("#BDBDBD")
 #set document(title: data.header.name.map(r => r.text).join(), author: (), keywords: if sys.inputs.at("tplhash", default: none) == none { () } else { ("tpl-" + sys.inputs.at("tplhash"),) })
-#let accent = rgb(data.style.accent)
+#let accent = if rb != none { rgb(rb.accent) } else { rgb(data.style.accent) }
 #let colour-look = tpl in ("boldheaders-1", "magazine-1", "cards-1", "marker-1", "framed-1")
 #let white = rgb("#FFFFFF")
 #let rail-fg = if side-colour { white } else { ink }
 #let rail-muted = if side-colour { white } else { c333 }
 // reversed: the header text sits inside a colour fill and is painted white
-#let reversed = tpl in ("bandcolour-1", "twotone-1")
+#let reversed = if rb != none and "band" in rb { rb.band.reversed } else { tpl in ("bandcolour-1", "twotone-1") }
 #let tt-skip = tpl == "twotone-1" and data.sections.len() > 0 and data.sections.at(0).kind == "summary"
 #let dg(n, chars) = str(n).clusters().map(c => chars.clusters().at(int(c))).join()
 // Footer (v2.1): hairline, document name on the start edge, "Page k of N" on the end edge; only on CVs of 2 or more pages. It sits inside the existing bottom margin (no extra margin, so 1-page capacity is unchanged).
@@ -135,7 +187,7 @@
   let sz = L(P.sec)
   let lab = if isr or side-look { text(size: sz, weight: "bold", fill: ink)[#t] } else { text(size: sz, weight: "bold", fill: ink, tracking: P.track)[#smallcaps(t)] }
   // the first heading under a header panel sits closer to it: the panel already separates the sections
-  let sg = if band-look and idx == 1 { 0.5 } else { 1.0 }
+  let sg = band-mul(idx == 1)
   let above = if ab != none { ab } else if wrapped { 0pt } else { (calc.max(P.secgap * gap, floor) + bl) * sg }
   if tpl == "classic-1" {
     block(above: above, below: 4pt * gap, breakable: false, sticky: true, width: 100%)[
@@ -248,12 +300,14 @@
   #text(size: P.contact, fill: if reversed { white } else { c333 })[#contacts-line]
 ]
 ]
-#let band-fill = if tpl == "bandcolour-1" { accent } else if tpl == "creative-1" { rgb("#EDEDED") } else { rgb("#F2F2F2") }
-#let bpad = 0pt
-#let bset = if tpl == "creative-1" { 8pt } else { 6pt }
+#let band-fill = if use-rb and "band" in rb { rgb(rb.band.fill) } else if tpl == "bandcolour-1" { accent } else if tpl == "creative-1" { rgb("#EDEDED") } else { rgb("#F2F2F2") }
+#let bpad = if use-rb and "band" in rb { ptv(rb.band.padding) } else { 0pt }
+#let bset = if use-rb and "band" in rb { ptv(rb.band.outset) } else if tpl == "creative-1" { 8pt } else { 6pt }
+#let band-inset-top = if use-rb and "band" in rb { ptv(rb.band.insetTop) } else { 6.5pt * pad }
+#let band-inset-bottom = if use-rb and "band" in rb { ptv(rb.band.insetBottom) } else { calc.max(5pt * pad, 9pt) }
 // the panel keeps at least 1.5 mm of its own fill under the last line at every level: decorative padding scales with the
 // fit level, but a header band that lets the contact line touch its bottom edge is not a band
-#let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: 6.5pt * pad, bottom: calc.max(5pt * pad, 9pt)), outset: (x: bset), above: 0pt, below: 0pt)[#x]
+#let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: band-inset-top, bottom: band-inset-bottom), outset: (x: bset), above: 0pt, below: 0pt)[#x]
 #let with-photo-start(x) = if has-photo { grid(columns: (auto, 1fr), column-gutter: 10pt, align: horizon, photo-box(), x) } else { x }
 #let skill-section(s, sz: body, fg: ink, above: floor) = {
   // consecutive skills with the same group label share a label line ("Label:") and one keyword line; ungrouped skills are one inline list
@@ -361,7 +415,9 @@
 // the rail treatment is painted only where rail content exists, inside the page margin, on page 1: the fill hugs the
 // content (4 mm inset all round) and the ink look gets a 0.6 pt rule on its inline-end edge instead of a fill
 #let rail-box = block(width: rail-w, inset: rail-pad, fill: if side-colour { accent } else { none }, stroke: if side-colour { none } else { ((rail-edge): 0.6pt + ink) })[#rail-body]
-#set page(paper: if data.page == "Letter" { "us-letter" } else { "a4" }, margin: if side-look { (left: if isr { mx } else { mstart }, right: if isr { mstart } else { mx }, top: mtop, bottom: mbot) } else { (x: mx, top: mtop, bottom: mbot) }, footer: footer-fn, footer-descent: 0mm, background: if tpl == "framed-1" { context { let w = page.width; let h = page.height; place(top + left, dx: mx - fx, dy: my - fy, rect(width: w - 2 * (mx - fx), height: h - 2 * (my - fy) - 1mm, stroke: 0.6pt + accent)) } } else if tl-look { context {
+#let page-w = if rb != none { mmv(rb.page.width) } else if data.page == "Letter" { 215.9mm } else { 210mm }
+#let page-h = if rb != none { mmv(rb.page.height) } else if data.page == "Letter" { 279.4mm } else { 297mm }
+#set page(width: page-w, height: page-h, margin: if side-look { (left: if isr { mx } else { mstart }, right: if isr { mstart } else { mx }, top: mtop, bottom: mbot) } else { (x: mx, top: mtop, bottom: mbot) }, footer: footer-fn, footer-descent: 0mm, background: if tpl == "framed-1" { context { let w = page.width; let h = page.height; place(top + left, dx: mx - fx, dy: my - fy, rect(width: w - 2 * (mx - fx), height: h - 2 * (my - fy) - 1mm, stroke: 0.6pt + accent)) } } else if tl-look { context {
   // the date rail's hairline runs the full text height so it never breaks between entries
   let w = page.width; let h = page.height
   let x = if isr { w - mx - tl-w - tl-gap / 2 } else { mx + tl-w + tl-gap / 2 }
@@ -486,9 +542,9 @@
   #let tlind = if tl-look { ((tl-side): tl-ind) } else { (x: 0pt) }
   #let content = if tags { skill-section(s) } else { s.items.enumerate().map(p => entry-ct(p.at(1), p.at(0), s, tl: tl-look)).join() }
   #if whole [
-    #block(above: (calc.max(P.secgap * gap, floor) + bl) * (if band-look and si == 0 { 0.5 } else { 1.0 }), below: 0pt, breakable: false, width: 100%, inset: tlind)[#sect-title(s.title.text, wrapped: true, idx: si + 1)#content]
+    #block(above: (calc.max(P.secgap * gap, floor) + bl) * band-mul(si == 0), below: 0pt, breakable: false, width: 100%, inset: tlind)[#sect-title(s.title.text, wrapped: true, idx: si + 1)#content]
   ] else [
-    #block(above: (calc.max(P.secgap * gap, floor) + bl) * (if band-look and si == 0 { 0.5 } else { 1.0 }), below: 0pt, breakable: false, width: 100%, inset: tlind)[#sect-title(s.title.text, idx: si + 1, ab: 0pt)]
+    #block(above: (calc.max(P.secgap * gap, floor) + bl) * band-mul(si == 0), below: 0pt, breakable: false, width: 100%, inset: tlind)[#sect-title(s.title.text, idx: si + 1, ab: 0pt)]
     #content
   ]
 ]

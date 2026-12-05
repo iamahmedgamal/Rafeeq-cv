@@ -55,7 +55,7 @@ class RenderBlockPipelineTest {
 
     private fun block(look: String, margins: String = "normal", level: Int = 0, scale: Double = 1.0, accent: String = "#141414"): JsonObject =
         assertNotNull(
-            RenderSnapshot.build(template, look, margins, level, false, "ltr", scale, accent, "108bf253ff6c", "A4", pageMm),
+            RenderSnapshot.build(template, look, margins, level, false, "ltr", scale, accent, app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, "A4", pageMm),
             "the block for $look",
         )
 
@@ -103,7 +103,7 @@ class RenderBlockPipelineTest {
         assertEquals("15mm", str(input, "render.margins.end"))
         assertEquals("10.5pt", str(input, "render.size.body"))
         assertEquals("clean-1", str(input, "render.templateId"))
-        assertEquals("108bf253ff6c", str(input, "render.templateHash"))
+        assertEquals(app.cv.pdf.PdfBundle.TEMPLATE_SHA_PREFIX, str(input, "render.templateHash"))
         assertEquals("0", str(input, "render.fitLevel"))
         val literal = Regex("^([0-9]+(\\.[0-9]+)?(pt|em|mm)|#[0-9A-Fa-f]{6}|[0-9]+(\\.[0-9]+)?|true|false|ltr|rtl|[a-z0-9-]+|[0-9a-f]{12})$")
         for (v in leaves(assertNotNull(input["render"]))) {

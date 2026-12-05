@@ -201,5 +201,14 @@
  "ui.website.placeholderNote": "The address is a placeholder until the website is live.",
  "ui.website.share": "Share the address",
  "ui.import.notReady": "Importing an existing CV is not connected in this build yet.",
- "ui.import.privacy": "When it arrives, files are read on your phone only."
+ "ui.import.privacy": "When it arrives, files are read on your phone only.",
+ "ui.fit.pages.one": "page",
+ "ui.fit.pages.other": "pages",
+ "ui.fit.steps": "Fit level",
+ "ui.fit.detail": "Fit details",
+ "ui.home.more": "More",
+ "ui.check.showAll": "Show all ({0})",
+ "ui.check.showLess": "Show less",
+ "ui.check.fix": "Fix",
+ "ui.home.importShort": "Import"
 }

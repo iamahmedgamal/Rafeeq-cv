@@ -1,21 +1,20 @@
 package cv.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cv.core.Edit
 
+/**
+ * Home.
+ *
+ * The CV list is the screen's main thing, so it is unboxed and separated by a hairline instead of sitting in a card next
+ * to four other cards of equal weight. The profile block stays a card: it is the grouped secondary content, and the two
+ * things that belong to it (cover letters, the website) live inside it rather than competing with the main action.
+ *
+ * The row per CV carries one primary action and an overflow. Duplicate and delete are both rare, and a permanent delete
+ * button beside a permanent duplicate button made the row shift whenever there was only one CV, so both moved into the
+ * overflow, which is always in the same place.
+ */
 @Composable
 fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
     val env = LocalEnv.current
@@ -44,43 +54,37 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                     RowTitle(env.t("ui.home.profileCard"))
                     Muted(env.t("ui.home.profileHint"))
                     SecondaryButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
+                    ClickRow({ go(Screen.CoverList) }) { Text(env.t("ui.home.coverLetters"), Modifier.weight(1f)) }
+                    ClickRow({ go(Screen.Website) }) { Text(env.t("ui.home.website"), Modifier.weight(1f)) }
                 }
             }
             items(doc.cvs, key = { it.id }) { cv ->
-                SectionCard {
-                    RowTitle(cv.name)
-                    // The template's human name in the UI language, never the internal look id: ids do not reach users.
-                    val langName = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
-                    val lookName = vm.strings.find(env.lang, "ui.template.${cv.templateId}")
-                    Muted(if (lookName != null) env.t("ui.home.cvMeta", langName, lookName) else langName)
-                    // At a large system font the pair cannot share one line at phone width in every language:
-                    // the primary would be squeezed under its label's width and break inside a word. Stack instead.
-                    val duplicate = @Composable {
-                        SecondaryButton(env.t("ui.home.duplicate"), {
-                            vm.edit(null) { d -> Edit.duplicateCv(d, cv.id, env.t("ui.home.copyName", cv.name)).first }
-                        })
-                    }
-                    if (LocalDensity.current.fontScale >= 1.3f) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(env.t("ui.home.open"), { go(Screen.CvEditor(cv.id)) }, Modifier.fillMaxWidth())
-                            duplicate()
-                            if (doc.cvs.size > 1) DangerButton(env.t("ui.home.delete"), { confirmDelete = cv.id }, Modifier.fillMaxWidth())
-                        }
-                    } else {
+                Column {
+                    SectionBlock {
+                        RowTitle(cv.name)
+                        // The template's human name in the UI language, never the internal look id: ids do not reach users.
+                        val langName = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
+                        val lookName = vm.strings.find(env.lang, "ui.template.${cv.templateId}")
+                        Muted(if (lookName != null) env.t("ui.home.cvMeta", langName, lookName) else langName)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             PrimaryButton(env.t("ui.home.open"), { go(Screen.CvEditor(cv.id)) }, Modifier.weight(1f))
-                            duplicate()
-                            if (doc.cvs.size > 1) AppIconButton(Icons.Default.Delete, env.t("ui.home.delete"), { confirmDelete = cv.id })
+                            CvMenu(
+                                canDelete = doc.cvs.size > 1,
+                                onDuplicate = {
+                                    vm.edit(null) { d -> Edit.duplicateCv(d, cv.id, env.t("ui.home.copyName", cv.name)).first }
+                                },
+                                onDelete = { confirmDelete = cv.id },
+                            )
                         }
                     }
+                    Hairline()
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(env.t("ui.home.newCv"), { newName = true }, Modifier.fillMaxWidth())
-                    SecondaryButton(env.t("ui.home.import"), { go(Screen.ImportCv) }, Modifier.fillMaxWidth())
-                    SecondaryButton(env.t("ui.home.coverLetters"), { go(Screen.CoverList) }, Modifier.fillMaxWidth())
-                    SecondaryButton(env.t("ui.home.website"), { go(Screen.Website) }, Modifier.fillMaxWidth())
+                // One action per screen: the new CV is the primary and keeps the width it needs; import sits beside it.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PrimaryButton(env.t("ui.home.newCv"), { newName = true }, Modifier.weight(1f))
+                    SecondaryButton(env.t("ui.home.importShort"), { go(Screen.ImportCv) }, Modifier.weight(1f))
                 }
             }
         }
@@ -115,6 +119,25 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
             confirmButton = { TextButton({ vm.deleteCv(id); confirmDelete = null }) { Text(env.t("ui.home.delete"), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ confirmDelete = null }) { Text(env.t("ui.common.cancel")) } },
         )
+    }
+}
+
+/** The row's overflow: duplicate always, delete only when there is another CV to come back to. */
+@Composable
+private fun CvMenu(canDelete: Boolean, onDuplicate: () -> Unit, onDelete: () -> Unit) {
+    val env = LocalEnv.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AppIconButton(Icons.Default.MoreVert, env.t("ui.home.more"), { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(env.t("ui.home.duplicate")) }, onClick = { open = false; onDuplicate() })
+            if (canDelete) {
+                DropdownMenuItem(
+                    text = { Text(env.t("ui.home.delete"), color = MaterialTheme.colorScheme.error) },
+                    onClick = { open = false; onDelete() },
+                )
+            }
+        }
     }
 }
 

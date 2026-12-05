@@ -58,6 +58,27 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
     ) { Column(Modifier.padding(tk.space("s4").dp), verticalArrangement = Arrangement.spacedBy(tk.space("s2").dp)) { content() } }
 }
 
+/**
+ * The unboxed counterpart of [SectionCard]: same padding, no border and no surface.
+ *
+ * When every block is a card, nothing reads as the section it belongs to - the screen becomes a stack of equals. One
+ * thing per screen is the main thing and gets this; grouped secondary content keeps the card.
+ */
+@Composable
+fun SectionBlock(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val tk = LocalEnv.current.tokens
+    Column(
+        modifier.fillMaxWidth().padding(vertical = tk.space("s2").dp),
+        verticalArrangement = Arrangement.spacedBy(tk.space("s2").dp),
+    ) { content() }
+}
+
+/** A hairline between unboxed rows, so a list of them still reads as a list. */
+@Composable
+fun Hairline(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+}
+
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val tk = LocalEnv.current.tokens

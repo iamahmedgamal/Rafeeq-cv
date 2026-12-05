@@ -201,5 +201,15 @@
  "ui.website.placeholderNote": "العنوان مؤقت إلى أن يعمل الموقع.",
  "ui.website.share": "مشاركة العنوان",
  "ui.import.notReady": "استيراد سيرة موجودة غير مربوط في هذه النسخة بعد.",
- "ui.import.privacy": "عند توفره تُقرأ الملفات على هاتفك فقط."
+ "ui.import.privacy": "عند توفره تُقرأ الملفات على هاتفك فقط.",
+ "ui.fit.pages.one": "صفحة",
+ "ui.fit.pages.two": "صفحتان",
+ "ui.fit.pages.other": "صفحات",
+ "ui.fit.steps": "مستوى الضبط",
+ "ui.fit.detail": "تفاصيل الضبط",
+ "ui.home.more": "المزيد",
+ "ui.check.showAll": "عرض الكل ({0})",
+ "ui.check.showLess": "عرض أقل",
+ "ui.check.fix": "الإصلاح",
+ "ui.home.importShort": "استيراد"
 }

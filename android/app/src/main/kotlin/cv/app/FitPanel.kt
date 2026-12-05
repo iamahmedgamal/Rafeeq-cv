@@ -1,27 +1,44 @@
 package cv.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 
 /**
  * Always-visible page counter plus the one-tap fit switch. Page count and level come only from the engine result.
  * The measurement itself lives in AppViewModel.measure: one compile per document change, shared with PageMeasure, and a
  * native failure (an OutOfMemoryError is an Error, not an Exception) becomes a message instead of closing the app.
- * Fit line (contract template-spec v1.0.15): nothing when level 0 and reached; otherwise "level N of 3" and the margin
- * only at level 2+; not reached shows the fitNotReached text.
+ *
+ * The product's promise is a page count, so the count is the largest thing in the card and it is written the way a person
+ * says it: a big numeral and the word beside it. The fit level is three small steps rather than a log line, and the
+ * millimetre arithmetic sits behind the question mark, because "margins 12 mm" is a detail nobody asked for while the
+ * number they came for is on the same line.
+ *
  * UNVERIFIED on a device: needs the real arm64 engine.
  */
 @Composable
@@ -32,6 +49,7 @@ fun FitPanel(vm: AppViewModel, cvId: String) {
     val doc by vm.doc.collectAsState()
     val states by vm.measure.collectAsState()
     val m = states[cvId] ?: AppViewModel.MeasureState.Busy
+    var detail by remember(cvId) { mutableStateOf(false) }
     LaunchedEffect(doc, on) {
         kotlinx.coroutines.delay(600) // debounce while typing
         vm.measure(cvId)
@@ -48,13 +66,57 @@ fun FitPanel(vm: AppViewModel, cvId: String) {
             is AppViewModel.MeasureState.Failed -> Muted(env.t("ui.export.failed"))
             is AppViewModel.MeasureState.Done -> {
                 val r = m
-                Text(env.t("ui.prev.pages", r.pageCount), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                UncoveredNote(r.uncovered)
-                if (!(r.fitLevel == 0 && r.fitReached)) {
-                    if (r.fitLevel > 0) Muted(env.t("ui.fit.level") + ": " + r.fitLevel + " / 3" + if (r.fitLevel >= 2) " (" + env.t("ui.fit.margins") + " 12 " + env.t("ui.fit.mm") + ")" else "")
-                    if (!r.fitReached) Muted(env.t("ui.export.fitNotReached"))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        r.pageCount.toString(),
+                        style = MaterialTheme.typography.displayMedium,
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            // One sentence for a screen reader: "2 pages", not a bare digit followed by a bare word.
+                            contentDescription = env.t("ui.prev.pages", r.pageCount)
+                        },
+                    )
+                    Muted(pagesWord(env, r.pageCount), Modifier.padding(start = 8.dp, bottom = 6.dp))
+                    Spacer(Modifier.weight(1f))
+                    TextButton({ detail = !detail }, Modifier.then(minTouch()).semantics { contentDescription = env.t("ui.fit.detail") }) {
+                        Text(if (detail) "\u00D7" else "?")
+                    }
                 }
+                FitSteps(r.fitLevel)
+                if (detail) {
+                    Muted(env.t("ui.fit.level") + ": " + r.fitLevel + " / 3" + if (r.fitLevel >= 2) " \u00B7 " + env.t("ui.fit.margins") + " 12 " + env.t("ui.fit.mm") else "")
+                }
+                if (!r.fitReached) Muted(env.t("ui.export.fitNotReached"))
+                UncoveredNote(r.uncovered)
             }
+        }
+    }
+}
+
+/** "page" / "pages" beside the numeral, in the language's own plural where it has one (Arabic has a dual). */
+private fun pagesWord(env: Env, n: Int): String {
+    val key = when (n) {
+        1 -> "ui.fit.pages.one"
+        2 -> "ui.fit.pages.two"
+        else -> "ui.fit.pages.other"
+    }
+    return env.vm.strings.find(env.lang, key) ?: env.t("ui.fit.pages.other")
+}
+
+/** The fit level as three steps: filled up to the level the engine reported, read out as "level N of 3". */
+@Composable
+private fun FitSteps(level: Int) {
+    val env = LocalEnv.current
+    val on = MaterialTheme.colorScheme.primary
+    val off = MaterialTheme.colorScheme.outline
+    Row(
+        Modifier.fillMaxWidth().semantics { contentDescription = env.t("ui.fit.steps") + " " + level + " / 3" },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (i in 1..3) {
+            Box(
+                Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= level) on else off),
+            )
         }
     }
 }

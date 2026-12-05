@@ -27,10 +27,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -89,6 +94,31 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val tk = LocalEnv.current.tokens
     OutlinedButton(onClick, modifier.defaultMinSize(minHeight = tk.touchMinDp.dp), enabled = enabled, shape = RoundedCornerShape(tk.radiusMd.dp)) { Text(text) }
+}
+
+/**
+ * A second action: outlined, with an ink label. The accent is spent on the one primary action on a screen, so a button
+ * that is not it must not wear the accent's colour - two teal labels make the screen say two different things are
+ * equally important.
+ */
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val tk = LocalEnv.current.tokens
+    OutlinedButton(
+        onClick, modifier.defaultMinSize(minHeight = tk.touchMinDp.dp), enabled = enabled,
+        shape = RoundedCornerShape(tk.radiusMd.dp),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) { Text(text) }
+}
+
+/** A third action, and the quietest: text only, ink label, no border and no accent. */
+@Composable
+fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val tk = LocalEnv.current.tokens
+    TextButton(
+        onClick, modifier.defaultMinSize(minHeight = tk.touchMinDp.dp), enabled = enabled,
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) { Text(text) }
 }
 
 @Composable
@@ -150,4 +180,15 @@ fun ClickRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Compo
         modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = tk.touchMinDp.dp).padding(vertical = tk.space("s2").dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(tk.space("s3").dp),
     ) { content() }
+}
+
+/**
+ * The trailing chevron on a tappable row. material-icons-core here is 1.4 (BOM 2023.06.01) and has no AutoMirrored
+ * set, so the icon is flipped by hand: it points right in a left-to-right layout and left in Arabic. Content
+ * description is null on purpose: the row is the button and already says what it does.
+ */
+@Composable
+internal fun Chevron() {
+    val flip = if (LocalEnv.current.isRtl) -1f else 1f
+    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.graphicsLayer { scaleX = flip })
 }

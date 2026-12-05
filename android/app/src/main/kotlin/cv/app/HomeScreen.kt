@@ -1,5 +1,6 @@
 package cv.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -25,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cv.core.Edit
 
@@ -56,7 +56,7 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                 SectionCard {
                     RowTitle(env.t("ui.home.profileCard"))
                     Muted(env.t("ui.home.profileHint"))
-                    SecondaryButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
+                    PlainButton(env.t("ui.home.editProfile"), { go(Screen.Profile) }, Modifier.fillMaxWidth())
                     // Moved into the card, so they have to look like controls: a chevron on the trailing edge and a
                     // hairline between them. Without that they read as body text, which is what the first frame showed.
                     Hairline()
@@ -73,14 +73,12 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
             }
             items(doc.cvs, key = { it.id }) { cv ->
                 Column {
-                    SectionBlock {
-                        RowTitle(cv.name)
-                        // The template's human name in the UI language, never the internal look id: ids do not reach users.
-                        val langName = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
-                        val lookName = vm.strings.find(env.lang, "ui.template.${cv.templateId}")
-                        Muted(if (lookName != null) env.t("ui.home.cvMeta", langName, lookName) else langName)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            PrimaryButton(env.t("ui.home.open"), { go(Screen.CvEditor(cv.id)) }, Modifier.weight(1f))
+                    // The row is the target. A separate Open button put the loudest thing on the card beside the least
+                    // information: the CV's own name was quieter than a filled button that only repeated what tapping
+                    // the row does. The chevron says the row opens; the overflow keeps duplicate and delete.
+                    SectionBlock(Modifier.clickable(role = Role.Button) { go(Screen.CvEditor(cv.id)) }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) { RowTitle(cv.name) }
                             CvMenu(
                                 canDelete = doc.cvs.size > 1,
                                 onDuplicate = {
@@ -88,7 +86,12 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                                 },
                                 onDelete = { confirmDelete = cv.id },
                             )
+                            Chevron()
                         }
+                        // The template's human name in the UI language, never the internal look id: ids do not reach users.
+                        val langName = vm.strings.locales.firstOrNull { it.code == cv.locale }?.name ?: cv.locale
+                        val lookName = vm.strings.find(env.lang, "ui.template.${cv.templateId}")
+                        Muted(if (lookName != null) env.t("ui.home.cvMeta", langName, lookName) else langName)
                     }
                     Hairline()
                 }
@@ -97,7 +100,7 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit) {
                 // One action per screen: the new CV is the primary and keeps the width it needs; import sits beside it.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PrimaryButton(env.t("ui.home.newCv"), { newName = true }, Modifier.weight(1f))
-                    SecondaryButton(env.t("ui.home.importShort"), { go(Screen.ImportCv) }, Modifier.weight(1f))
+                    QuietButton(env.t("ui.home.importShort"), { go(Screen.ImportCv) }, Modifier.weight(1f))
                 }
             }
         }
@@ -155,14 +158,3 @@ private fun CvMenu(canDelete: Boolean, onDuplicate: () -> Unit, onDelete: () -> 
 }
 
 @Composable fun Modifier.defaultMinSizeTouch(): Modifier = this.then(minTouch())
-
-/**
- * The trailing chevron on a tappable row. material-icons-core here is 1.4 (BOM 2023.06.01) and has no AutoMirrored
- * set, so the icon is flipped by hand: it points right in a left-to-right layout and left in Arabic. Content
- * description is null on purpose: the row is the button and already says what it does.
- */
-@Composable
-private fun Chevron() {
-    val flip = if (LocalEnv.current.isRtl) -1f else 1f
-    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.graphicsLayer { scaleX = flip })
-}

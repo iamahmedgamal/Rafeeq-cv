@@ -1,5 +1,8 @@
 package cv.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +42,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * about it, with everything else behind a single "show all".
  */
 @Composable
-fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
+fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenField: (String) -> Unit = {}) {
     val env = LocalEnv.current
     val doc by vm.doc.collectAsState()
     val pages by vm.pages.collectAsState()
@@ -108,21 +111,36 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
             Muted(env.t("ui.check.running"))
         } else {
 
-        // The main thing, unboxed: how complete the CV is, at the size a number people act on deserves.
+        // The missing list is what the user came to act on, so it is the screen's list; the completeness number says how
+        // far along they are and is sized to be read, not to shout. One meter drawing only, and always the tracked bar:
+        // at 100% an untracked bar turns into a bare rule and stops reading as a meter at all.
         SectionBlock {
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     r.completeness.percent.toString() + "%",
-                    style = MaterialTheme.typography.displayMedium,
+                    style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.testTag("check.percent").semantics { contentDescription = env.t("ui.check.completeness") + " " + r.completeness.percent + "%" },
                 )
-                Muted(env.t("ui.check.completeness"), Modifier.padding(start = 8.dp, bottom = 6.dp))
+                Text(
+                    env.t("ui.check.completeness"),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
             LinearProgressIndicator(
                 progress = r.completeness.percent / 100f,
+                trackColor = MaterialTheme.colorScheme.surfaceDim,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = env.t("ui.complete.label") + " " + r.completeness.percent + "%" },
             )
-            if (r.completeness.missing.isNotEmpty()) Muted(env.t("ui.check.missing") + " " + r.completeness.missing.joinToString("، ".takeIf { env.isRtl } ?: ", ") { pathLabel(it) })
+            if (r.completeness.missing.isNotEmpty()) {
+                RowTitle(env.t("ui.check.missing"))
+                for (p in r.completeness.missing) {
+                    ClickRow({ onOpenField(p) }) {
+                        Text(pathLabel(p), Modifier.weight(1f))
+                        Chevron()
+                    }
+                }
+            }
         }
 
         // The job text is an input to the findings, so it comes before them, not after.
@@ -131,15 +149,18 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
             Muted(env.t("ui.check.jobTextNote"))
             LabeledField(env.t("ui.check.jobText"), job, { job = it }, multiline = true)
             r.keywordGap?.let { g ->
+                // The engine reports normalised tokens, so a comma sentence read like debug output ("kotlin, postgresql").
+                // Tokens are set as tokens instead: a chip claims nothing about spelling, and the row scrolls rather than
+                // clipping a long list.
                 Column(Modifier.testTag("check.keywords")) {
-                    if (g.present.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsPresent")); Muted(g.present.joinToString(", ")) }
-                    if (g.missing.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsMissing")); Muted(g.missing.joinToString(", ")) }
+                    if (g.present.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsPresent")); TokenChips(g.present) }
+                    if (g.missing.isNotEmpty()) { RowTitle(env.t("ui.check.keywordsMissing")); TokenChips(g.missing) }
                 }
             }
         }
 
         val shown = r.findings.filter { it.id !in dismissed }.sortedBy { rank(it.severity) }
-        if (shown.isEmpty()) Muted(env.t("ui.check.empty"))
+        if (shown.isEmpty()) Text(env.t("ui.check.empty"), style = MaterialTheme.typography.titleMedium)
         val visible = if (expanded) shown else shown.take(3)
         for (f in visible) SectionCard {
             // The card leads with what it is about: a sentence about an unnamed part of the CV is not a finding.
@@ -170,4 +191,24 @@ private fun rank(severity: String): Int = when (severity) {
     "warn", "warning" -> 1
     "info" -> 2
     else -> 3
+}
+
+/** Read-only tokens: a keyword the engine found or missed, set as a token rather than as prose. */
+@Composable
+private fun TokenChips(tokens: List<String>) {
+    val tk = LocalEnv.current.tokens
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(tk.space("s2").dp),
+    ) {
+        for (t in tokens) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceDim,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Text(t, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
 }

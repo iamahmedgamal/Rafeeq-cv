@@ -77,16 +77,28 @@ fun FitPanel(vm: AppViewModel, cvId: String) {
                         },
                     )
                     Muted(pagesWord(env, r.pageCount), Modifier.padding(start = 8.dp, bottom = 6.dp))
-                    Spacer(Modifier.weight(1f))
+                }
+                PageMeter(r.pageCount, r.fitReached)
+                // The card speaks when it succeeds as well as when it fails: a card that only ever carries bad news reads
+                // as a warning light, and the answer the user came for is whether it fits.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when {
+                            r.fitReached && r.pageCount == 1 -> env.t("ui.fit.fits")
+                            r.fitReached -> env.t("ui.fit.fits.many")
+                            else -> env.t("ui.export.fitNotReached")
+                        },
+                        Modifier.weight(1f),
+                    )
+                    // The question mark sits on the sentence it explains, not on the number it does not.
                     TextButton({ detail = !detail }, Modifier.then(minTouch()).semantics { contentDescription = env.t("ui.fit.detail") }) {
                         Text(if (detail) "\u00D7" else "?")
                     }
                 }
-                FitSteps(r.fitLevel)
                 if (detail) {
                     Muted(env.t("ui.fit.level") + ": " + r.fitLevel + " / 3" + if (r.fitLevel >= 2) " \u00B7 " + env.t("ui.fit.margins") + " 12 " + env.t("ui.fit.mm") else "")
+                    FitSteps(r.fitLevel)
                 }
-                if (!r.fitReached) Muted(env.t("ui.export.fitNotReached"))
                 UncoveredNote(r.uncovered)
             }
         }
@@ -103,7 +115,31 @@ private fun pagesWord(env: Env, n: Int): String {
     return env.vm.strings.find(env.lang, key) ?: env.t("ui.fit.pages.other")
 }
 
-/** The fit level as three steps: filled up to the level the engine reported, read out as "level N of 3". */
+/**
+ * The page meter: one segment per page the engine reported, so the bar's length is the number written beside it. The
+ * target shows as colour, not as a second scale: pages past the first are the ones that cost the applicant the fit, and
+ * they are drawn in the error colour. Before this the bar showed the fit level, so the same two pages drew one segment
+ * at level 1 and three at level 3, and a CV that fit one page drew none: the bar and the number disagreed.
+ */
+@Composable
+private fun PageMeter(pageCount: Int, fits: Boolean) {
+    val env = LocalEnv.current
+    val ok = MaterialTheme.colorScheme.primary
+    val over = MaterialTheme.colorScheme.error
+    val segs = pageCount.coerceIn(1, 4)
+    Row(
+        Modifier.fillMaxWidth().semantics { contentDescription = env.t("ui.prev.pages", pageCount) },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (i in 1..segs) {
+            val beyond = i > 1 && !fits
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (beyond) over else ok))
+        }
+        if (pageCount > 4) Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(over))
+    }
+}
+
+/** The fit level as three steps, shown inside the details: filled up to the level the engine reported, "level N of 3". */
 @Composable
 private fun FitSteps(level: Int) {
     val env = LocalEnv.current

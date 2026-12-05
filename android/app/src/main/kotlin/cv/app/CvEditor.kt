@@ -108,7 +108,9 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
             when (tab) {
                 0 -> if (showPreview) previewPane() else ContentTab(vm, cv, doc)
                 1 -> if (showPreview) previewPane() else DesignTab(vm, cv)
-                else -> CheckPanel(vm, cvId, { go(Screen.Ats(cvId)) })
+                // A missing field is tappable and takes the user to the editor it belongs to, rather than naming a
+                // field they then have to hunt for. It lands on the content tab; it does not scroll to the field yet.
+                else -> CheckPanel(vm, cvId, { go(Screen.Ats(cvId)) }, { tab = 0 })
             }
         }
     }

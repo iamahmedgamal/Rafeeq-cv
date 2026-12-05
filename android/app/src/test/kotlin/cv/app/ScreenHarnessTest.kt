@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import cv.core.Codec
 import cv.core.PdfEngine
 import cv.core.PdfOptions
@@ -86,6 +88,8 @@ class ScreenHarnessTest {
             "import" to { ImportScreen(vm, noGo) {} },
             // Check mode on its own, with a page count set: this is the surface the findings work is about.
             "check" to { Box(Modifier.fillMaxSize()) { CheckPanel(vm, cvId) } },
+            // The fit panel on its own. In the editor frame it sits below the fold, and it is the app's promise.
+            "fit" to { Box(Modifier.fillMaxSize().padding(12.dp)) { FitPanel(vm, cvId) } },
         )
 
         var current by mutableStateOf<@Composable () -> Unit>({})

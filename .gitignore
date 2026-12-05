@@ -13,5 +13,9 @@ node_modules/
 !contracts/fonts-pdf/*.ttf
 !engine-pdf/web/fonts-pdf/*.ttf
 
+# The UI face is IBM Plex Sans Arabic, Regular and Bold, unmodified: the OFL requires the bytes to travel with the
+# repository, and an offline build cannot fetch them.
+!android/app/src/main/res/font/*.ttf
+
 dist/
 engine-pdf/web/cvrender-nat

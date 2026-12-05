@@ -33,6 +33,16 @@ JSON Resume has no language tags, so each text goes into exactly one slot:
 2. Else if the field is neutral (company, school, skill name, project name, certificate issuer, award giver), slot `und`.
 3. Else the file's language: the caller's locale; if none, `ar` when basics and work contain Arabic, otherwise `en`. One special case: a non-Arabic text in an Arabic-language file goes to `en`, never `ar`.
 
+### Certifications read from a drawn line (added 1.0.63)
+
+A certification drawn as one line of `date | issuer | name` is read in that order. The drawn order is the rule; the
+prefix match is only the disambiguation for the case where the drawn order is ambiguous: when the second part is a
+prefix of the third, the longer part is the certification and the shorter is the issuer, so
+`2022 | Google | Google Analytics Certification` gives the certification "Google Analytics Certification" and the
+issuer "Google". A line without that shape keeps the drawn order, so `AWS | Solutions Architect` is untouched. This is
+stated here because the rule lived only in a code comment, and the importer's corpus result (351 of 351, certifications
+8 of 8) depends on it.
+
 ## Export: profile to JSON Resume
 Each text is picked by the locale the user chose: exact locale, then its base language (en-GB gives en), then `und`, then the first slot present. A field with no text is left out. Exported: basics (name, label, email, phone, summary, location with address, city and country, profiles), work (company, position, location, dates, highlights from bullets), education (institution, area = field, studyType = degree, dates, score = grade), skills, languages (language, fluency as Native speaker / Fluent / Advanced / Intermediate / Basic), certificates, projects, awards, references. Skills with a group and no level are grouped under the group name with keywords; the others are exported flat with their level. Dates are exported only when they are `YYYY` or `YYYY-MM`. Empty sections are left out, and meta holds only `version`, which is the string "v1.0.0" (the JSON Resume schema version this page maps), with no other meta fields.
 

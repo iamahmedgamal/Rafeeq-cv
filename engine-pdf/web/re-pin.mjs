@@ -33,7 +33,7 @@ if (!looks.length || !cases.length) { console.error('re-pin: nothing to render')
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const out = { template: templateHash, contracts: fs.readFileSync(path.join(here, '../../contracts/VERSION'), 'utf8').trim(),
   digest_script: 'engine-pdf/web/normalise-pdf.mjs (masks /CreationDate, /ModDate, /ID, xmp:CreateDate, xmp:ModifyDate, xmpMM:InstanceID, xmpMM:DocumentID; hashes every other byte)',
-  case_set: caseSet, fit, look_digest_construction: 'sha256 over the case names sorted, each as "<name>:<per-case digest>", concatenated with no separator and no trailing newline (utf8)', looks: {} };
+  cases, case_set: caseSet, fit, look_digest_construction: 'sha256 over the case names sorted, each as "<name>:<per-case digest>", concatenated with no separator and no trailing newline (utf8)', looks: {} };
 for (const look of looks) {
   const per_case = {};
   for (const c of cases) {

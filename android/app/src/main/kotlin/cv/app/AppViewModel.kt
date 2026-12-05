@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import cv.core.PdfOptions
 import kotlinx.coroutines.withContext
 
 enum class SaveState { IDLE, SAVING, SAVED, FAILED }
@@ -58,6 +61,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _pages = MutableStateFlow<Map<String, Int>>(emptyMap())
     val pages: StateFlow<Map<String, Int>> = _pages.asStateFlow()
     fun setPages(cvId: String, n: Int) { if (_pages.value[cvId] != n) _pages.value = _pages.value + (cvId to n) }
+
+    /** One engine measurement, counters only: the PDF bytes are released as soon as they are read. */
+    sealed interface MeasureState {
+        object Busy : MeasureState
+        class Done(val pageCount: Int, val fitLevel: Int, val fitReached: Boolean, val uncovered: List<String>) : MeasureState
+        class Unavailable(val why: String) : MeasureState
+        object Failed : MeasureState
+    }
+
+    private val _measure = MutableStateFlow<Map<String, MeasureState>>(emptyMap())
+    val measure: StateFlow<Map<String, MeasureState>> = _measure.asStateFlow()
+    private val measureKey = HashMap<String, String>()
+    private val measureLock = Mutex()
+
+    /**
+     * Measure [cvId] once per (document, fit switch) and share the answer: the preview's FitPanel and the hidden-pane
+     * PageMeasure both call this, so one document change is one engine compile, not two. Only the counters survive the
+     * call - the PDF bytes are dropped immediately, which is what keeps a two-page render from doubling its footprint.
+     * A native failure is caught as Throwable, not Exception: an OutOfMemoryError is an Error, and the old code let it
+     * through and took the whole app down with no message. A failure now becomes a state the screens can show.
+     */
+    suspend fun measure(cvId: String) {
+        val on = cvId in _fitOn.value
+        val key = try { "$on|" + resolved(cvId).hashCode() } catch (t: Throwable) { setMeasure(cvId, MeasureState.Failed); return }
+        if (measureKey[cvId] == key && _measure.value[cvId] is MeasureState.Done) return
+        measureLock.withLock {
+            if (measureKey[cvId] == key && _measure.value[cvId] is MeasureState.Done) return
+            setMeasure(cvId, MeasureState.Busy)
+            val state: MeasureState = try {
+                val r = withContext(Dispatchers.Default) {
+                    Engines.pdf.renderPdf(resolved(cvId), PdfOptions(if (on) "auto" else "none", 1))
+                }
+                MeasureState.Done(r.pageCount, r.fitLevel, r.fitReached, r.uncoveredChars)
+            } catch (e: app.cv.pdf.PdfUnavailableException) {
+                MeasureState.Unavailable(e.message ?: "")
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                MeasureState.Failed
+            }
+            measureKey[cvId] = key
+            setMeasure(cvId, state)
+            if (state is MeasureState.Done) setPages(cvId, state.pageCount)
+        }
+    }
+
+    private fun setMeasure(cvId: String, s: MeasureState) { _measure.value = _measure.value + (cvId to s) }
 
     private val _versionsTick = MutableStateFlow(0)
     val versionsTick: StateFlow<Int> = _versionsTick.asStateFlow()

@@ -66,12 +66,12 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri: Uri? ->
         if (uri != null) try {
             ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes()) }; msg = env.t("ui.export.saved")
-        } catch (e: Exception) { msg = env.t("ui.export.failed") }
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
     }
     @Composable fun saver(mime: String, make: () -> String) = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri: Uri? ->
         if (uri != null) try {
             ctx.contentResolver.openOutputStream(uri)?.use { it.write(make().toByteArray(Charsets.UTF_8)) }; msg = env.t("ui.export.saved")
-        } catch (e: Exception) { msg = env.t("ui.export.failed") }
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
     }
     val baseName = cv.name.ifBlank { "cv" }.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")
     val saveJson = saver("application/json") { JsonResumeExport.export(doc, cvId, cv.locale) }
@@ -98,7 +98,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
                         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
                         val send = Intent(Intent.ACTION_SEND).apply { type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                         ctx.startActivity(Intent.createChooser(send, env.t("ui.export.share")))
-                    } catch (e: Exception) { msg = env.t("ui.export.failed") }
+                    } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
                 }, Modifier.fillMaxWidth())
                 val other = doc.cvs.firstOrNull { it.id != cvId && it.locale != cv.locale }
                 if (other == null) Muted(env.t("ui.export.bothNeedTwo"))
@@ -118,7 +118,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
                             }
                             val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply { type = "application/pdf"; putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                             ctx.startActivity(Intent.createChooser(send, env.t("ui.export.bothLanguages")))
-                        } catch (e: Exception) { msg = env.t("ui.export.failed") }
+                        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
                     }
                 }, Modifier.fillMaxWidth(), enabled = !unavailable && other != null)
                 SecondaryButton(env.t("ui.export.markdown"), { saveMd.launch("$baseName.md") }, Modifier.fillMaxWidth())
@@ -183,7 +183,7 @@ fun BackupScreen(vm: AppViewModel, back: () -> Unit) {
     var msg by remember { mutableStateOf<String?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) try { ctx.contentResolver.openOutputStream(uri)?.use { it.write(vm.backupText().toByteArray(Charsets.UTF_8)) }; msg = env.t("ui.backup.exported") }
-        catch (e: Exception) { msg = env.t("ui.export.failed") }
+        catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {

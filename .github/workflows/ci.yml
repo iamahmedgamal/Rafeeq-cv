@@ -1,0 +1,104 @@
+name: CI
+
+# What this run does and does not prove.
+#
+# core  : Kotlin compiles and every test in :core that needs nothing outside this repo passes.
+#         Excluded by name, because the binary or tree they need is not here:
+#           cv.core.PdfWrapperTest      needs -PcvrenderBin (host cvrender from the native lane)
+#           cv.core.MarksProjectionTest needs -PcvrenderBin
+#           cv.core.ArDatesHostTest     needs -PcvrenderBin
+#           cv.core.ImporterTest        needs -PimporterDir (lane D kotlin/tests tree)
+#           cv.core.ImportPipelineTest  needs -PimporterDir
+#         The exclusion is mechanical (core/build.gradle.kts drops a suite only when its property
+#         is absent) and the job summary repeats the list, so a green core job never reads as
+#         "everything ran".
+#
+# app   : :app compiles against the Android SDK. Compile only, deliberately:
+#         :app:testDebugUnitTest needs -PimportFixturesDir, -PnativeSoDir and a host x86_64
+#         libcvtypst.so, none of which this repo carries, so those tests are not run here at all.
+#         A green app job means the app sources compile, nothing more.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: core (JVM, pure tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.6.4'
+
+      - name: Test :core
+        working-directory: android
+        run: gradle :core:test -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
+
+      - name: Say what this run did not cover
+        if: always()
+        run: |
+          {
+            echo "### :core:test"
+            echo ""
+            echo "Excluded, not run (the binary or tree they need is not in this repo):"
+            echo "- \`cv.core.PdfWrapperTest\`, \`cv.core.MarksProjectionTest\`, \`cv.core.ArDatesHostTest\` need \`-PcvrenderBin\` (host cvrender from the native lane)."
+            echo "- \`cv.core.ImporterTest\`, \`cv.core.ImportPipelineTest\` need \`-PimporterDir\` (lane D kotlin/tests tree)."
+            echo ""
+            echo "\`:app:testDebugUnitTest\` is not run in this workflow at all: it needs \`-PimportFixturesDir\`, \`-PnativeSoDir\` and a host x86_64 \`libcvtypst.so\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-test-report
+          path: android/core/build/reports/tests/test
+          if-no-files-found: ignore
+
+  app:
+    name: app (Android compile only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK 33
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-33" "build-tools;33.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.6.4'
+
+      - name: Compile :app
+        working-directory: android
+        run: gradle :app:compileDebugKotlin -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
+
+      - name: Say what this run did not cover
+        if: always()
+        run: |
+          {
+            echo "### :app:compileDebugKotlin"
+            echo ""
+            echo "Compile only. \`:app:testDebugUnitTest\` is not run here: it needs \`-PimportFixturesDir\`, \`-PnativeSoDir\` and a host x86_64 \`libcvtypst.so\`."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -22,7 +22,19 @@ for (const f of fs.readdirSync(CASES).filter(x => x.endsWith('.resolved.json') &
   for (let p = 1; p <= pdfPages; p++) { let g; try { g = execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', p, '-l', p, `${WORK}/mc.pdf`], { maxBuffer: 1 << 26 }); } catch (e) { console.error('RASTER FAILED', f, t, m, fit, 'page', p); bad++; break; } const mw = g.indexOf(10, g.indexOf(10, 3) + 1); const hdr = g.subarray(0, mw + 1).toString().split(/\s+/); const w = +hdr[1], hh = +hdr[2], d = g.subarray(mw + 1);
     let row = -1; for (let y = 0; y < hh && row < 0; y++) for (let xx = 0; xx < w; xx++) if (d[y * w + xx] < 200) { row = y; break; } const tmm = row * 25.4 / 72; minTop = Math.min(minTop, tmm); keep('top', tmm, `${f} ${t} ${m} ${fit} page ${p}`); if (tmm < 12 - 0.3) { bad++; if (bad < 8) console.error('TOP INK', f, t, m, fit, 'page', p, tmm.toFixed(1)); } }
   // footer words = the lowest text line of a page on multi-page docs: those below H-12mm
-  for (const w of words) { const side = Math.min(mm(w.x0), mm(w.W - w.x1)), top = mm(w.y0), bot = mm(w.H - w.y1); const foot = multi && bot < 12;
+  // The footer is one line, and its parts do not share a box bottom: the name and "Page k of N" sit on the baseline at
+  // ~11 mm while the digits, having no descender, measure ~12.1 mm from the edge. Classifying word by word at the 12 mm
+  // line therefore split a single footer line into "footer" and "body", and the digits were reported as the lowest body
+  // word on the page (12.1 mm at 06-ar-multi-page compact-1 relaxed). That reading was the gate's own artefact, not ink
+  // inside the frame. So the footer is classified by line: the lowest baseline group on a multi-page document is the
+  // footer when it carries the page label or a digit-only word, and every word on that baseline is footer.
+  const base = new Map();
+  for (const w of words) { const k = Math.round(w.y0 * 2) / 2; if (!base.has(k)) base.set(k, []); base.get(k).push(w); }
+  const lowest = [...base.keys()].sort((a, b) => b - a)[0];
+  const lowWords = base.get(lowest) || [];
+  const isLabel = t => /^(ةحفص|صفحة|Page|page|صفحة)$/.test(t) || /^\d+$/.test(t) || /^[٠-٩]+$/.test(t);
+  const footerLine = multi && lowWords.length > 0 && lowWords.some(w => isLabel(w.t));
+  for (const w of words) { const side = Math.min(mm(w.x0), mm(w.W - w.x1)), top = mm(w.y0), bot = mm(w.H - w.y1); const foot = footerLine && Math.round(w.y0 * 2) / 2 === lowest;
     if (side < 12 - 0.15) { bad++; if (bad < 8) console.error('SIDE', f, t, m, fit, w.t, side.toFixed(1)); }
     if (foot) { minFoot = Math.min(minFoot, bot); keep('foot', bot, `${f} ${t} ${m} ${fit} ${JSON.stringify(w.t)}`); if (bot < 8) { bad++; if (bad < 8) console.error('FOOTER', f, t, m, fit, w.t, bot.toFixed(1)); } }
     else { minBody = Math.min(minBody, bot); keep('body', bot, `${f} ${t} ${m} ${fit} ${JSON.stringify(w.t)}`); if (bot < 12 - 0.15) { bad++; if (bad < 8) console.error('BOTTOM', f, t, m, fit, w.t, bot.toFixed(1)); } } } }

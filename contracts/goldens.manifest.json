@@ -32,6 +32,8 @@
   "corpus/expected/11-ar-skill-groups.resolved.json": "4703ba275b5de35883399fd6ecc27ab308d50e113a8ed0e46cc91134f9ff9fd7",
   "corpus/expected/12-en-skill-label-repeat.lines.json": "0912977bea3945a0e9ac2df2f8848d579431410dae2afc19328dd0eca08e6713",
   "corpus/expected/12-en-skill-label-repeat.resolved.json": "3d79c58174f16059b279d60866e35db184666b5512fa4232a977d1a4efbf72fb",
+  "corpus/expected/13-en-rail-fill.lines.json": "29f7b437eb9955d73297ce23d8603c644edc515f67fbfa7c00663d59327cb4a5",
+  "corpus/expected/13-en-rail-fill.resolved.json": "16d3d3e55f615b86903143a13f670e435a87bc6d7f4b2c4b70921f30e232f3ad",
   "corpus/expected/zz-extreme.lines.json": "1ab52895383351a3069b857c63038a167617f79d2597ddc6ba0cc54c55c68b97",
   "corpus/expected/zz-extreme.resolved.json": "f91703c6ccb76c41ec2695b7dd44d642a1b4fd24a174a239a464d4833f0be152",
   "corpus/expected/zz-longtoken.lines.json": "3be471bc992a180412013430a6a31d9857cefda8f945e1d9f31cc84f7231ceac",

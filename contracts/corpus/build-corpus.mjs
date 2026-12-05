@@ -35,6 +35,32 @@ mk('03-ar-arabic-indic-digits', ahmed(), { id: 'cv1', name: 'ar digits', locale:
 mk('10-en-skill-groups', { ...ahmed(), skills: [{ id: 's1', name: { und: 'Excel' }, group: L('الأدوات', 'Tools') }, { id: 's2', name: { und: 'SQL' }, group: L('الأدوات', 'Tools') }, { id: 's3', name: L('التفاوض', 'Negotiation'), group: L('المهارات الشخصية', 'Soft skills') }, { id: 's4', name: L('إدارة الحسابات', 'Account management'), group: L('المهارات الشخصية', 'Soft skills') }, { id: 's5', name: { und: 'CRM' } }] }, { id: 'cv1', name: 'groups', locale: 'en', templateId: 'clean-1', preset: 'international', sections: secs('en') }, 'Skill groups: consecutive skills with the same group label share one label line; a skill with no group stays an inline keyword.');
 mk('11-ar-skill-groups', { ...ahmed(), skills: [{ id: 's1', name: { und: 'Excel' }, group: L('الأدوات', 'Tools') }, { id: 's2', name: { und: 'SQL' }, group: L('الأدوات', 'Tools') }, { id: 's3', name: L('التفاوض', 'Negotiation'), group: L('المهارات الشخصية', 'Soft skills') }, { id: 's4', name: L('إدارة الحسابات', 'Account management'), group: L('المهارات الشخصية', 'Soft skills') }] }, { id: 'cv1', name: 'مجموعات', locale: 'ar', templateId: 'clean-1', preset: 'experienced', sections: secs('ar') }, 'Arabic skill groups.');
 mk('12-en-skill-label-repeat', { ...ahmed(), skills: [{ id: 's1', name: { und: 'Excel' }, group: L('الأدوات', 'Tools') }, { id: 's2', name: { und: 'SQL' }, group: L('الأدوات', 'Tools') }, { id: 's3', name: L('التفاوض', 'Negotiation'), group: L('المهارات الشخصية', 'Soft skills') }, { id: 's4', name: { und: 'CRM' }, group: L('الأدوات', 'Tools') }] }, { id: 'cv1', name: 'repeat', locale: 'en', templateId: 'clean-1', preset: 'international', sections: secs('en') }, 'A label that comes back after another one opens a second group and prints again: Tools, Soft skills, Tools. Per-run, not per-label.');
+(() => { const p = ahmed();
+  p.personal = { ...p.personal,
+    links: [
+      { id: 'li', url: 'linkedin.com/in/ahmed-gamal-senior-key-account-manager-enterprise-sales-egypt' },
+      { id: 'gh', url: 'github.com/ahmedgamal-portfolio-projects' },
+      { id: 'web', url: 'ahmedgamal.design' },
+      { id: 'be', url: 'behance.net/ahmedgamal-cv-archive' },
+      { id: 'dr', url: 'dribbble.com/ahmed-gamal' },
+      { id: 'wa', url: 'wa.me/201001234567' },
+      { id: 'tw', url: 'twitter.com/ahmedgamal_sales' },
+      { id: 'md', url: 'medium.com/@ahmed-gamal' },
+      { id: 'so', url: 'stackoverflow.com/users/1234567/ahmed-gamal' },
+      { id: 'xg', url: 'xing.com/profile/Ahmed_Gamal' },
+      { id: 'cr', url: 'crunchbase.com/person/ahmed-gamal' } ] };
+  const G = (n, name, en, ar) => ({ id: 's' + n, name: { und: name }, group: L(ar, en) });
+  let n = 1; const sk = [];
+  for (const x of ['Excel','Power BI','SQL','Tableau','Salesforce','HubSpot','Zoho CRM','Google Analytics','Looker Studio','Jira','Confluence','Slack','Microsoft Dynamics 365','Pipedrive','Mailchimp']) sk.push(G(n++, x, 'Tools', 'الأدوات'));
+  for (const x of ['Negotiation','Key account planning','Forecasting','Stakeholder management','Team leadership','Presentation','Contract review','Pipeline hygiene','Objection handling','Coaching','Territory planning','Pricing strategy']) sk.push(G(n++, x, 'Soft skills', 'المهارات الشخصية'));
+  for (const x of ['SAP','Oracle NetSuite','Airtable','Notion']) sk.push(G(n++, x, 'Tools', 'الأدوات'));
+  for (const x of ['Shopify admin','Meta Business Suite','Google Ads','LinkedIn Campaign Manager','Zendesk','Freshdesk','Intercom','Twilio']) sk.push(G(n++, x, 'Platforms', 'المنصات'));
+  p.skills = sk;
+  p.languages = [['العربية','Arabic','native'],['الإنجليزية','English','fluent'],['الفرنسية','French','intermediate'],['الألمانية','German','basic'],['الإسبانية','Spanish','basic'],['الإيطالية','Italian','basic'],['التركية','Turkish','basic'],['الأردية','Urdu','basic'],['الهندية','Hindi','basic'],['الروسية','Russian','basic'],['البرتغالية','Portuguese','basic'],['الهولندية','Dutch','basic']]
+    .map(([ar, en, lvl], i) => ({ id: 'l' + (i + 1), name: L(ar, en), level: lvl }));
+  mk('13-en-rail-fill', p, { id: 'cv1', name: 'rail fill', locale: 'en', templateId: 'sidebar-1', preset: 'international', sections: secs('en') },
+    'Rail fill: eleven links plus email, phone and city make fourteen contacts, with thirty-nine skills in four group runs and twelve languages, so the rail crosses the 48-line threshold and Skills and Languages move to the main column (railOverflow). Measured at db8cfac: 2 pages, railLines 75, railOverflow true. Proves the rail height decision fires; does not prove the photo shrink path.');
+})();
 (() => { const p = ahmed(); mk('04-ar-service-worker', p, { id: 'cv1', name: 'عامل خدمات', locale: 'ar', templateId: 'clean-1', preset: 'service-worker', sections: secs('ar').filter(s => ['experience', 'skills', 'languages'].includes(s.id)).map((s, i) => ({ ...s, order: i })), fields: { 'personal.birthDate': { visible: true, display: 'age' }, 'languages.l2.level': { display: 'hidden' } } }, 'Preset shows photo, age, marital, military; language level hidden.'); })();
 mk('05-ar-minimal', { personal: { fullName: { ar: 'سارة علي' }, email: 'sara@example.com' } }, { id: 'cv1', name: 'min', locale: 'ar', templateId: 'clean-1', preset: 'custom', sections: [{ id: 'experience', kind: 'experience', visible: true, order: 0 }] }, 'Minimum: name + one contact; empty section dropped.');
 (() => { const p = ahmed(); p.experience = Array.from({ length: 9 }, (_, i) => ({ id: 'e' + (i + 1), title: L('مدير حساب ' + (i + 1), 'Account Manager ' + (i + 1)), company: { und: 'Company ' + (i + 1) }, start: `20${10 + i}-01`, end: `20${10 + i}-12`, bullets: [1, 2, 3, 4].map(k => B('b' + k, 'تحقيق نتائج ممتازة في مشروع رقم ' + k + ' مع فريق من 8 أشخاص وزيادة المبيعات بنسبة 15% باستخدام SQL و CRM وتقارير Power BI شهرية للإدارة العليا', 'Delivered strong results on project ' + k + ' with a team of 8, grew sales 15% using SQL, CRM and monthly Power BI reports')) })); mk('06-ar-multi-page', p, { id: 'cv1', name: 'two pages', locale: 'ar', templateId: 'clean-1', preset: 'experienced', sections: secs('ar') }, 'Forces a page break; widows and orphans.'); })();

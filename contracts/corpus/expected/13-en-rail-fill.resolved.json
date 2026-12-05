@@ -1,0 +1,1604 @@
+{
+ "schemaVersion": 1,
+ "locale": "en",
+ "dir": "ltr",
+ "page": "A4",
+ "templateId": "sidebar-1",
+ "style": {
+  "margins": "normal",
+  "dateFormat": "MMM YYYY",
+  "digits": "latin",
+  "photoShape": "round",
+  "fontSizeScale": 1,
+  "accent": "#141414"
+ },
+ "header": {
+  "name": [
+   {
+    "text": "Ahmed Gamal",
+    "dir": "ltr",
+    "kind": "name"
+   }
+  ],
+  "contacts": [
+   {
+    "runs": [
+     {
+      "text": "test.user@example.com",
+      "dir": "ltr",
+      "kind": "email",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "+20 100 123 4567",
+      "dir": "ltr",
+      "kind": "phone",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "Cairo, Egypt",
+      "dir": "ltr",
+      "kind": "text"
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "linkedin.com/in/ahmed-gamal-senior-key-account-manager-enterprise-sales-egypt",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "github.com/ahmedgamal-portfolio-projects",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "ahmedgamal.design",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "behance.net/ahmedgamal-cv-archive",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "dribbble.com/ahmed-gamal",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "wa.me/201001234567",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "twitter.com/ahmedgamal_sales",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "medium.com/@ahmed-gamal",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "stackoverflow.com/users/1234567/ahmed-gamal",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "xing.com/profile/Ahmed_Gamal",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   },
+   {
+    "runs": [
+     {
+      "text": "crunchbase.com/person/ahmed-gamal",
+      "dir": "ltr",
+      "kind": "url",
+      "isolate": true
+     }
+    ]
+   }
+  ],
+  "photo": null,
+  "headline": [
+   {
+    "text": "Key Account Manager",
+    "dir": "ltr",
+    "kind": "text"
+   }
+  ]
+ },
+ "sections": [
+  {
+   "id": "summary",
+   "kind": "summary",
+   "title": {
+    "text": "Summary",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "summary",
+     "lines": [
+      {
+       "role": "body",
+       "runs": [
+        {
+         "text": "Account manager with 5 years managing clients at Orange Egypt and Vodafone, grew revenue by 25% using C++, SQL and CRM.",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "experience",
+   "kind": "experience",
+   "title": {
+    "text": "Experience",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "e1",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Key Account Manager",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "subtitle",
+       "runs": [
+        {
+         "text": "Orange Egypt | Cairo",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "date",
+       "runs": [
+        {
+         "text": "Jan 2022 – Jun 2024",
+         "dir": "ltr",
+         "kind": "date",
+         "isolate": true
+        }
+       ]
+      },
+      {
+       "role": "bullet",
+       "runs": [
+        {
+         "text": "Managed 40 key accounts worth EGP 3.5M",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "bullet",
+       "runs": [
+        {
+         "text": "Cut churn by 12%",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "e2",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Sales Representative",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "subtitle",
+       "runs": [
+        {
+         "text": "Vodafone Egypt",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "date",
+       "runs": [
+        {
+         "text": "Mar 2019 – Dec 2021",
+         "dir": "ltr",
+         "kind": "date",
+         "isolate": true
+        }
+       ]
+      },
+      {
+       "role": "bullet",
+       "runs": [
+        {
+         "text": "Exceeded the monthly sales target by 30%",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "education",
+   "kind": "education",
+   "title": {
+    "text": "Education",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "d1",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Bachelor of Commerce | Business Administration",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "subtitle",
+       "runs": [
+        {
+         "text": "Cairo University",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "date",
+       "runs": [
+        {
+         "text": "Sep 2014 – Jun 2018",
+         "dir": "ltr",
+         "kind": "date",
+         "isolate": true
+        }
+       ]
+      },
+      {
+       "role": "body",
+       "runs": [
+        {
+         "text": "Very Good",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "skills",
+   "kind": "skills",
+   "title": {
+    "text": "Skills",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "s1",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Excel",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Power BI",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "SQL",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Tableau",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s5",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Salesforce",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s6",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "HubSpot",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s7",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Zoho CRM",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s8",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Google Analytics",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s9",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Looker Studio",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s10",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Jira",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s11",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Confluence",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s12",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Slack",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s13",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Microsoft Dynamics 365",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s14",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Pipedrive",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s15",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Mailchimp",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s16",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Negotiation",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s17",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Key account planning",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s18",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Forecasting",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s19",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Stakeholder management",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s20",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Team leadership",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s21",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Presentation",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s22",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Contract review",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s23",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Pipeline hygiene",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s24",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Objection handling",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s25",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Coaching",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s26",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Territory planning",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s27",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Pricing strategy",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Soft skills",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s28",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "SAP",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s29",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Oracle NetSuite",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s30",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Airtable",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s31",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Notion",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Tools",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s32",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Shopify admin",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s33",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Meta Business Suite",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s34",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Google Ads",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s35",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "LinkedIn Campaign Manager",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s36",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Zendesk",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s37",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Freshdesk",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s38",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Intercom",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s39",
+     "lines": [
+      {
+       "role": "tag",
+       "runs": [
+        {
+         "text": "Twilio",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ],
+       "group": [
+        {
+         "text": "Platforms",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "languages",
+   "kind": "languages",
+   "title": {
+    "text": "Languages",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "l1",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Arabic",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Native",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l2",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "English",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Fluent",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l3",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "French",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Intermediate",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l4",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "German",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l5",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Spanish",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l6",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Italian",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l7",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Turkish",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l8",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Urdu",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l9",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Hindi",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l10",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Russian",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l11",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Portuguese",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l12",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Dutch",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": " – ",
+         "dir": "ltr",
+         "kind": "text"
+        },
+        {
+         "text": "Basic",
+         "dir": "ltr",
+         "kind": "label"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "courses",
+   "kind": "courses",
+   "title": {
+    "text": "Courses",
+    "dir": "ltr",
+    "kind": "label"
+   },
+   "items": [
+    {
+     "id": "c1",
+     "lines": [
+      {
+       "role": "title",
+       "runs": [
+        {
+         "text": "Negotiation Basics",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "subtitle",
+       "runs": [
+        {
+         "text": "Coursera",
+         "dir": "ltr",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "role": "date",
+       "runs": [
+        {
+         "text": "May 2023",
+         "dir": "ltr",
+         "kind": "date",
+         "isolate": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "page": "Page",
+  "of": "of",
+  "digitChars": "0123456789"
+ },
+ "warnings": []
+}

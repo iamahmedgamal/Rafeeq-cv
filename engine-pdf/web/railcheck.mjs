@@ -3,6 +3,8 @@
 // past the bottom margin, the colour fill hugs the rail band, and the name is still the first word in the text layer.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('railcheck');
 requireCases();
 // The accent colours live in the contracts tree, not in this one. Resolve it relative to this file (repo layout:
 // engine-pdf/web/../../contracts/tokens.json) or from TOKENS=<path>. A missing tokens file is a named failure, never a
@@ -27,12 +29,12 @@ for (const cf of cases) for (const t of applyLooks) {
   const meta = T[t] || {};
   r.style = { ...r.style, accent: meta.colour || '#141414' };
   const o = await renderPdf(r, { fit: 'none' }); n++;
-  fs.writeFileSync('/tmp/rl.pdf', o.pdf);
-  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', '/tmp/rl.pdf', '/tmp/rl']);
-  execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', '/tmp/rl.pdf', '/tmp/rl.xhtml']);
+  fs.writeFileSync(`${W}/rl.pdf`, o.pdf);
+  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', `${W}/rl.pdf`, `${W}/rl`]);
+  execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', `${W}/rl.pdf`, `${W}/rl.xhtml`]);
   // reading order comes from the text layer's own order (-raw), not from a positional re-sort: the rail sits on the
   // reading-start edge in RTL, so a positional parser reads it first. The stream order is what an ATS reads.
-  const raw = execFileSync('pdftotext', ['-raw', '-f', '1', '-l', '1', '/tmp/rl.pdf', '-'], { encoding: 'utf8' })
+  const raw = execFileSync('pdftotext', ['-raw', '-f', '1', '-l', '1', `${W}/rl.pdf`, '-'], { encoding: 'utf8' })
     .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().split(/\s+/).filter(Boolean);
   const nameToks = r.header.name.map(x => x.text.trim()).join(' ').split(/\s+/).filter(Boolean);
   const head = raw.slice(0, nameToks.length).map(w => w.split('').reverse().join(''));
@@ -54,9 +56,9 @@ for (const cf of cases) for (const t of applyLooks) {
   const mtop = my + 1.0, mbot = my + (o.pageCount > 1 ? 5.2 : 1.2);
   const cfg = { rtl: isr, mx: mx0 * MM, railw: 58 * MM, gap: 8 * MM, mtop: mtop * MM, mbot: mbot * MM,
     railwords: [...new Set(railwords)], mainwords: [...new Set(mainwords)], fill: t === 'sidebarcolour-1' ? [31, 77, 58] : null };
-  fs.writeFileSync('/tmp/rl.json', JSON.stringify(cfg));
+  fs.writeFileSync(`${W}/rl.json`, JSON.stringify(cfg));
   let out;
-  try { out = execFileSync('python3', ['railcheck.py', '/tmp/rl-1.png', '/tmp/rl.xhtml', '/tmp/rl.json'], { encoding: 'utf8' }); }
+  try { out = execFileSync('python3', ['railcheck.py', `${W}/rl-1.png`, `${W}/rl.xhtml`, `${W}/rl.json`], { encoding: 'utf8' }); }
   catch (e) { out = (e.stdout || '') + (e.stderr || ''); console.error('RAIL FAIL', cf.split('/').pop(), t, '\n' + out); bad++; continue; }
   console.log(cf.split('/').pop().replace('.resolved.json', ''), t, 'pages', o.pageCount, out.trim().split('\n').pop());
 }

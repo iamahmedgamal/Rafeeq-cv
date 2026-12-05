@@ -3,6 +3,8 @@
 // then the lowest white text row above the panel's bottom edge).
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderLevel } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('panelcheck');
 requireCases();
 const MIN = 1.7; // mm measured by this instrument; 1.5 mm is the contract floor plus 0.2 mm for the pixel
 // edges: this gate reads the last pure-fill row and the last pure-ink row, so it is ~0.2 mm optimistic against an
@@ -21,9 +23,9 @@ for (const cf of caseFiles) for (const look of LOOKS) for (const mode of ['short
   const r = JSON.parse(fs.readFileSync(cf, 'utf8')); r.templateId = look;
   const s0 = r.sections.find(s => s.kind === 'summary');
   if (s0 && mode === 'long') { const it = s0.items[0]; const l0 = it.lines[0]; it.lines = [{ ...l0, runs: l0.runs.slice(0, 1).map(x => ({ ...x, text: LONG })) }]; }
-  const o = await renderLevel(r, lvl); fs.writeFileSync('/tmp/pn.pdf', o.pdf); n++;
-  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', '/tmp/pn.pdf', '/tmp/pn']);
-  const out = execFileSync('python3', ['panelcheck.py', '/tmp/pn-1.png'], { encoding: 'utf8' }).trim();
+  const o = await renderLevel(r, lvl); fs.writeFileSync(`${W}/pn.pdf`, o.pdf); n++;
+  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', `${W}/pn.pdf`, `${W}/pn`]);
+  const out = execFileSync('python3', ['panelcheck.py', `${W}/pn-1.png`], { encoding: 'utf8' }).trim();
   if (out.startsWith('nopanel')) { skip.add(look); continue; }
   const clear = parseFloat((out.match(/clearance_mm (-?[\d.]+)/) || [])[1]);
   if (clear < worst.mm) worst = { mm: clear, at: cf.split('/').pop() + ' ' + look + ' ' + mode + ' lvl ' + lvl };

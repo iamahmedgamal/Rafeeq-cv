@@ -4,6 +4,8 @@
 // Usage: node rawcheck.mjs [templateOverride.typ]  (renders every case x 3 templates; with an argument it only prints and exits 0 when it FAILS, for the proof)
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('rawcheck');
 requireCases();
 const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g; const clean = s => s.normalize('NFC').replace(BIDI, '').replace(/[\s\u00a0]+/g, ' ').trim();
 const __dirs = (process.env.CASE_DIRS ? process.env.CASE_DIRS.split(',') : [CASES + '/']);
@@ -12,8 +14,8 @@ for (const __d of __dirs) if (!fs.existsSync(__d) || !fs.readdirSync(__d).some(f
 const dirs = __dirs; let n = 0, bullets = 0, bad = 0;
 for (const d of dirs) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json'))) for (const t of (process.env.TPLS ? process.env.TPLS.split(',') : ['clean-1', 'classic-1', 'compact-1'])) {
   const r = JSON.parse(fs.readFileSync(d + f, 'utf8')); r.templateId = t; r.style = { ...r.style }; 
-  fs.writeFileSync('/tmp/rc.pdf', (await renderPdf(r, { fit: 'none' })).pdf); n++;
-  const raw = clean(execFileSync('pdftotext', ['-raw', '/tmp/rc.pdf', '-'], { encoding: 'utf8' })); let cur = 0; const rtl = r.dir === 'rtl'; let nb = 0;
+  fs.writeFileSync(`${W}/rc.pdf`, (await renderPdf(r, { fit: 'none' })).pdf); n++;
+  const raw = clean(execFileSync('pdftotext', ['-raw', `${W}/rc.pdf`, '-'], { encoding: 'utf8' })); let cur = 0; const rtl = r.dir === 'rtl'; let nb = 0;
   for (const s of r.sections) for (const it of s.items || []) for (const l of it.lines) if (l.role === 'bullet') {
     nb++; if (rtl) continue; const words = clean(l.runs.map(x => x.text).join('')).split(' ').slice(0, 2).join(' '); if (!words) continue; bullets++;
     const a = raw.indexOf('• ' + words, cur), b = raw.indexOf(words + ' •', cur);   // LTR: "• text"; RTL runs may come out as "text •"

@@ -3,6 +3,8 @@
 // Measure: textcontrast.py (word boxes from the text layer, colours from the 200dpi raster).
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('textcontrast');
 requireCases();
 // The accent colours live in the contracts tree, not in this one. Resolve it relative to this file (repo layout:
 // engine-pdf/web/../../contracts/tokens.json) or from TOKENS=<path>. A missing tokens file is a named failure, never a
@@ -20,10 +22,10 @@ const cases = process.env.BCASES ? process.env.BCASES.split(',') : fs.readdirSyn
 const MIN = 4.5; let bad = 0, n = 0;
 for (const cf of cases) for (const t of looks) for (const a of accents) {
   const r = JSON.parse(fs.readFileSync(cf, 'utf8')); r.templateId = t; r.style = { ...r.style, accent: a };
-  fs.writeFileSync('/tmp/tc.pdf', (await renderPdf(r, { fit: 'none' })).pdf); n++;
-  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', '/tmp/tc.pdf', '/tmp/tc']);
-  execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', '/tmp/tc.pdf', '/tmp/tc.xhtml']);
-  const out = execFileSync('python3', ['textcontrast.py', '/tmp/tc-1.png', '/tmp/tc.xhtml', a], { encoding: 'utf8' }).trim();
+  fs.writeFileSync(`${W}/tc.pdf`, (await renderPdf(r, { fit: 'none' })).pdf); n++;
+  execFileSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', `${W}/tc.pdf`, `${W}/tc`]);
+  execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', `${W}/tc.pdf`, `${W}/tc.xhtml`]);
+  const out = execFileSync('python3', ['textcontrast.py', `${W}/tc-1.png`, `${W}/tc.xhtml`, a], { encoding: 'utf8' }).trim();
   const min = parseFloat(out.match(/worst ([\d.]+)/)[1]);
   if (!(min >= MIN)) { bad++; console.error('UNPAINTED', cf.split('/').pop(), t, out); }
 }

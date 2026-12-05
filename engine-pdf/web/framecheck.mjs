@@ -1,6 +1,8 @@
 // Frame-start gate (v1.0.54): the leftmost word box on every page sits at the same offset from the page edge, within 1 mm. A boxed entry must not shift the text column relative to an unboxed paragraph.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('framecheck');
 requireCases();
 const TPLS = (process.env.TPLS || 'clean-1').split(',');
 const dirs = (process.env.CASE_DIRS || CASES + '/').split(',');
@@ -10,8 +12,8 @@ let n = 0, bad = 0, worst = 0;
 for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json') && new RegExp(process.env.PFX || '.').test(x)))
   for (const t of TPLS) for (const m of MARGINS) {
     const r = JSON.parse(fs.readFileSync(d + f, 'utf8')); r.templateId = t; r.style.margins = m;
-    const o = await renderPdf(r, { fit: 'none' }); fs.writeFileSync('/tmp/fc.pdf', o.pdf); n++;
-    const bb = execFileSync('pdftotext', ['-bbox', '/tmp/fc.pdf', '-'], { encoding: 'utf8' });
+    const o = await renderPdf(r, { fit: 'none' }); fs.writeFileSync(`${W}/fc.pdf`, o.pdf); n++;
+    const bb = execFileSync('pdftotext', ['-bbox', `${W}/fc.pdf`, '-'], { encoding: 'utf8' });
     const pages = bb.split('<page').slice(1);
     // a sidebar look carries a rail on the start side, so on page 1 the leftmost word is rail text, not the main column:
     // measure the main column's own start edge (the rail is page 1 only, which is exactly what made this look drift)

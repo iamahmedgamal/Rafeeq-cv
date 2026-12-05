@@ -1,6 +1,8 @@
 // Ink gate (v1.0.48): measured on the delivered PDF's pixels, not font boxes. Body and decorative ink stay >= 12 mm from the left, right and top edges; the bottom band is exempt by name for the footer but must stay >= 8 mm from the bottom edge.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('inkcheck');
 requireCases();
 const TPLS = (process.env.TPLS || 'clean-1,classic-1,compact-1').split(',');
 const MARGINS = (process.env.MARGINS || 'normal').split(',');
@@ -17,8 +19,8 @@ let n = 0, bad = 0, worst = { left: 99, right: 99, top: 99, bottom: 99 }, at = {
 for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter(x => x.endsWith('.resolved.json') && new RegExp(process.env.PFX || '.').test(x)))
   for (const t of TPLS) for (const m of MARGINS) {
     const r = JSON.parse(fs.readFileSync(d + f, 'utf8')); r.templateId = t; r.style.margins = m;
-    const o = await renderPdf(r, process.env.FIT === 'auto' ? { fit: 'auto', target: +(process.env.TARGET || 2) } : process.env.FIT ? { fit: 'none', level: +process.env.FIT } : { fit: 'none' }); fs.writeFileSync('/tmp/ink.pdf', o.pdf); n++;
-    execFileSync('pdftoppm', ['-gray', '-r', String(DPI), '/tmp/ink.pdf', '/tmp/ink']);
+    const o = await renderPdf(r, process.env.FIT === 'auto' ? { fit: 'auto', target: +(process.env.TARGET || 2) } : process.env.FIT ? { fit: 'none', level: +process.env.FIT } : { fit: 'none' }); fs.writeFileSync(`${W}/ink.pdf`, o.pdf); n++;
+    execFileSync('pdftoppm', ['-gray', '-r', String(DPI), `${W}/ink.pdf`, `${W}/ink`]);
     for (const p of fs.readdirSync('/tmp').filter(x => x.startsWith('ink-') && x.endsWith('.pgm'))) {
       const g = measure('/tmp/' + p); if (!g) continue;
       for (const k of ['left', 'right', 'top', 'bottom']) { const lim = k === 'bottom' ? 8 : 12;

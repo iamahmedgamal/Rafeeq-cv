@@ -1,6 +1,8 @@
 // Photo gate: adding a photo must never add a page, the name stays first in the text layer, and the photo is reported shown or dropped.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { renderPdf } from './engine.mjs';
 import { CASES, requireCases } from './cases.mjs';
+import { workDir } from './workdir.mjs';
+const W = workDir('photogate');
 requireCases();
 const TPLS = (process.env.TPLS || 'minimal-1').split(',');
 const C = CASES + '/';
@@ -15,8 +17,8 @@ for (const f of cases) for (const t of TPLS) {
   const r = JSON.parse(fs.readFileSync(f, 'utf8')); r.templateId = t; r.header.photo = 'blob-1';
   const plain = await renderPdf(r, { fit: 'none' });
   const ph = await renderPdf(r, { fit: 'none', photo: { bytes, format } });
-  fs.writeFileSync('/tmp/pg.pdf', ph.pdf);
-  const txt = execFileSync('pdftotext', ['/tmp/pg.pdf', '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+  fs.writeFileSync(`${W}/pg.pdf`, ph.pdf);
+  const txt = execFileSync('pdftotext', [`${W}/pg.pdf`, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
   const name = r.header.name.map(x => x.text).join(' ');
   const firstOk = txt.trim().startsWith(name) || txt.trim().startsWith(name.split(' ')[0]);
   const ok = ph.pageCount === plain.pageCount && firstOk && (ph.photoShown || ph.photoDropped);

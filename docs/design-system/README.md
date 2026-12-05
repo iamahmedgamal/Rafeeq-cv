@@ -19,9 +19,7 @@ printed at 15:56 on 2026-12-05, in its final inventory of the directory.
 Two independent checks passed:
 
 - Every file here matches that inventory byte for byte, except the three build
-  scripts the inventory did not list (render-look.mjs, render-syn.mjs,
-  fs2audit3.py). Those were copied by the lane into build/ at 15:56 from
-  working scripts and have no recorded size.
+  scripts listed under "Scripts that are not size-verified" below.
 - Three files here (TEMPLATE-CRITIQUE-v3.md, TEMPLATE-PHOTO-CONTRACT.md,
   TEMPLATE-PICKER-KEYS.md) are byte identical to the copies already in docs/,
   which is what a faithful rebuild should produce.
@@ -52,3 +50,25 @@ bytes) is an earlier revision and is not affected by this.
 A number in these records is only usable with the file and the revision it was
 measured at. Every measurement file names its engine commit and contracts
 version; MEASUREMENTS-INDEX.md maps each number to the file that holds it.
+
+## Scripts that are not size-verified
+
+These three were copied by the lane into build/ at 15:56 from working scripts it
+had been running, and the inventory it printed does not list them, so there is
+no byte count to check them against. Each was read end to end and is complete,
+not a stub, but none of them is size-verified: treat a result from them as
+unconfirmed until it agrees with something else.
+
+- build/render-look.mjs: renders one look of one corpus case to a PDF at fit
+  none, through the engine tree named in the script. 420 bytes.
+- build/render-syn.mjs: renders one synthetic resolved case to a PDF through
+  the engine root given on the command line, used for the rail-length cases.
+  273 bytes.
+- build/fs2audit3.py: the font-scale 2.0 margin and collision audit, reading
+  PDFs and reporting ink margins and word gaps. 1,558 bytes.
+
+## What a re-cut needs
+
+See ABSENT-RECORDS.md in this folder: it names the five records that are not
+here, why each one cannot be rebuilt from the transcript, and what has to exist
+before any of them can be regenerated.

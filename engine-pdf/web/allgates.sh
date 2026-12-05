@@ -29,16 +29,25 @@ gates=${ALLGATES_GATES:-"headcheck.mjs groupcheck.mjs casecheck.mjs rawcheck.mjs
 # default sweep could not complete there. Chunking per look caps the ceiling at one look and makes the sweep safe to run
 # beside someone else s work. Same renders, same gates, smaller peak.
 templates=${ALLGATES_TPLS:-"clean-1 classic-1 compact-1"}
-runs=0; tfail=0
+runs=0; tfail=0; pass=0; skips=0; fails=0
 for t in $templates; do
   echo "== template $t"
+  lookpass=0
   for g in $gates; do
     printf '== %s [%s]: ' "$g" "$t"; runs=$((runs+1))
-    if TPLS="$t" node "$g" > "$out" 2>&1; then tail -1 "$out"; else echo "FAILED"; cat "$out"; fail=1; tfail=$((tfail+1)); fi
+    if TPLS="$t" node "$g" > "$out" 2>&1; then
+      last=$(tail -1 "$out")
+      case "$last" in
+        *SKIPPED*) skips=$((skips+1)); echo "$last" ;;
+        *) pass=$((pass+1)); lookpass=$((lookpass+1)); echo "$last" ;;
+      esac
+    else echo "FAILED"; cat "$out"; fail=1; tfail=$((tfail+1)); fails=$((fails+1)); fi
   done
+  # A look judged by nothing is not a green look. If every gate skipped it, the run fails and says so.
+  if [ "$lookpass" -eq 0 ]; then echo "== template $t: EVERY GATE SKIPPED, this look was not examined"; fail=1; tfail=$((tfail+1)); fi
   echo "== template $t: $tfail of $runs gate runs failed so far"
 done
-echo "== gate runs: $runs across $templates"
+echo "== gate runs: $runs across $templates, passed $pass, skipped $skips, failed $fails"
 if [ "${SKIP_MARGIN:-0}" != "1" ]; then
   printf '== margin-all.sh: '
   if ./margin-all.sh > "$out" 2>&1; then tail -2 "$out"; else echo "FAILED"; cat "$out"; fail=1; fi

@@ -59,6 +59,13 @@ Two setup facts, both learned the hard way:
    allgates, they are not part of any reproducibility claim, and they may read a working directory on one machine.
    Nothing outside web/probes/ may name an absolute path outside this tree. The acceptance test is a grep of the tracked tree for the two working directories the old gates hardcoded, returning nothing outside web/probes/.
 
+4. Transport, and the one trap in it. Cut tarballs with `git archive HEAD`, never from the working tree: an untracked
+   build output (a 49 MB native renderer, in our case) rides along in a tar and in nothing else, which is how a 50 MB
+   binary reached an integrator through a tarball while `git ls-files` said zero. And `.gitignore` here ignores `*.png`,
+   so a shipped fixture needs a negation line (`!engine-pdf/web/fixtures/photo.png`) or the commit carries a gate that
+   points at a file no clone has. Read the tip back from a fresh clone of the bundle before sending it; that check is
+   what caught the missing fixture.
+
 ## Looks
 
 Looks in this build (readmecheck.mjs keeps this line equal to the template registry): band-1, bandcolour-1, boldheaders-1, cards-1, classic-1, clean-1, compact-1, creative-1, executive-1, framed-1, magazine-1, marker-1, minimal-1, organised-1, sidebar-1, sidebarcolour-1, tabular-1, timeline-1, twotone-1

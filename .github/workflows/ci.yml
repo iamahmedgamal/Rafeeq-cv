@@ -119,7 +119,7 @@ jobs:
         run: |
           gradle :app:testDebugUnitTest -PcontractsDir="$GITHUB_WORKSPACE/contracts" \
             --tests 'cv.app.MeasureTest' --tests 'cv.app.StyleBlockTest' --tests 'cv.app.PdfGlyphsTest' \
-            --tests 'cv.app.ScreenHarnessTest' --stacktrace
+            --tests 'cv.app.ScreenHarnessTest' --tests 'cv.app.PreviewFontsTest' --stacktrace
 
       - name: Upload the screen frames
         if: always()
@@ -144,7 +144,7 @@ jobs:
             echo ""
             echo "Compiled: \`:app:compileDebugKotlin\` and \`:app:compileDebugUnitTestKotlin\`."
             echo ""
-            echo "Executed: \`cv.app.MeasureTest\`, \`cv.app.StyleBlockTest\`, \`cv.app.PdfGlyphsTest\` (Robolectric on the host JVM, contracts from this repo)."
+            echo "Executed: \`cv.app.MeasureTest\`, \`cv.app.StyleBlockTest\`, \`cv.app.PdfGlyphsTest\`, \`cv.app.ScreenHarnessTest\`, \`cv.app.PreviewFontsTest\` (Robolectric on the host JVM, contracts from this repo)."
             echo ""
             echo "Not executed, and why:"
             echo "- \`com.cvapp.pdf.AllCasesRenderTest\`, \`com.cvapp.pdf.LongTokenRenderTest\`, \`com.cvapp.pdf.TypstNativeSmokeTest\` need \`-PnativeSoDir\`, a host x86_64 \`libcvtypst.so\` that is not in this repository."

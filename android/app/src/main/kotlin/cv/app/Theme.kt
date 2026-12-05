@@ -2,6 +2,7 @@ package cv.app
 
 import android.content.Context
 import android.graphics.Typeface
+import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -28,23 +29,40 @@ import androidx.compose.ui.unit.sp
  * The licence travels with it in assets/fonts/licenses/OFL-IBMPlexSansArabic.txt, and the files are unmodified: the OFL
  * reserves the name "Plex", so an edited copy could not carry it.
  *
- * Document preview: bundled Noto/Inter files from assets/fonts, unchanged. The PDF engine's own font pack (assets/pdf,
- * checked against fonts.lock.json) is a different thing and is not touched here.
+ * Document preview: the same four faces the PDF engine renders with, read from assets/pdf, so the preview cannot show
+ * a document the PDF would not produce. The engine verifies those exact bytes against fonts.lock.json; this class only
+ * opens them, and cv.app.PreviewFontsTest fails if one is missing from the tree or no longer hashes to the lock.
+ *
+ * A face that cannot be loaded logs a warning and falls back to the platform default rather than crashing the screen,
+ * because a wrong-looking preview beats no preview; the log and the test are what make that fallback visible.
  */
 class AppFonts(private val ctx: Context) {
-    private fun fam(vararg files: String): FontFamily {
-        for (f in files) try { return FontFamily(ComposeTypeface(Typeface.createFromAsset(ctx.assets, "fonts/$f"))) } catch (_: Exception) {}
-        return FontFamily.Default
+    private fun fam(name: String): FontFamily = try {
+        FontFamily(ComposeTypeface(Typeface.createFromAsset(ctx.assets, "$PREVIEW_DIR/$name")))
+    } catch (e: Exception) {
+        Log.w(TAG, "preview face $PREVIEW_DIR/$name could not be loaded: the preview will not match the PDF", e)
+        FontFamily.Default
     }
     /** The UI face: two real weights, so a bold heading is the Bold file and not a synthesised one. */
     val ui = FontFamily(
         Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
         Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
     )
-    val docArab = fam("NotoNaskhArabic-Regular.ttf", "NotoSansArabic-Regular.ttf")
-    val docArabBold = fam("NotoNaskhArabic-Bold.ttf", "NotoNaskhArabic-Regular.ttf")
-    val docLatn = fam("Inter-Regular.ttf")
-    val docLatnBold = fam("Inter-Bold.ttf", "Inter-Regular.ttf")
+    val docLatn = fam(PREVIEW_LATIN)
+    val docLatnBold = fam(PREVIEW_LATIN_BOLD)
+    val docArab = fam(PREVIEW_ARABIC)
+    val docArabBold = fam(PREVIEW_ARABIC_BOLD)
+
+    companion object {
+        private const val TAG = "AppFonts"
+        /** Where the engine's font pack lives in the bundle. The preview reads the same directory, never a copy. */
+        const val PREVIEW_DIR = "pdf"
+        const val PREVIEW_LATIN = "NotoSans-Regular.ttf"
+        const val PREVIEW_LATIN_BOLD = "NotoSans-Bold.ttf"
+        const val PREVIEW_ARABIC = "NotoNaskhArabic-Regular.ttf"
+        const val PREVIEW_ARABIC_BOLD = "NotoNaskhArabic-Bold.ttf"
+        val PREVIEW_FACES = listOf(PREVIEW_LATIN, PREVIEW_LATIN_BOLD, PREVIEW_ARABIC, PREVIEW_ARABIC_BOLD)
+    }
 }
 
 class Env(val vm: AppViewModel, val fonts: AppFonts, val lang: String, val tokens: Tokens, val colors: ThemeColors, val dark: Boolean) {

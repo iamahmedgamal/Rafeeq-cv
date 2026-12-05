@@ -13,20 +13,34 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.Typeface as ComposeTypeface
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 
-/** Bundled static fonts only (assets/fonts, listed in fonts.lock.json). Falls back to the platform default if a file is missing. */
+/**
+ * The UI face and the document-preview faces.
+ *
+ * UI: IBM Plex Sans Arabic, Regular and Bold, from res/font, one family for both languages and every role, headings
+ * included (ruling of 2026-12-05). Cairo is gone; the Latin UI uses the same file, whose Latin letters are part of it.
+ * The licence travels with it in assets/fonts/licenses/OFL-IBMPlexSansArabic.txt, and the files are unmodified: the OFL
+ * reserves the name "Plex", so an edited copy could not carry it.
+ *
+ * Document preview: bundled Noto/Inter files from assets/fonts, unchanged. The PDF engine's own font pack (assets/pdf,
+ * checked against fonts.lock.json) is a different thing and is not touched here.
+ */
 class AppFonts(private val ctx: Context) {
     private fun fam(vararg files: String): FontFamily {
         for (f in files) try { return FontFamily(ComposeTypeface(Typeface.createFromAsset(ctx.assets, "fonts/$f"))) } catch (_: Exception) {}
         return FontFamily.Default
     }
-    val uiArab = fam("Cairo-Regular.ttf", "NotoSansArabic-Regular.ttf")
-    val uiLatn = fam("Inter-Regular.ttf")
+    /** The UI face: two real weights, so a bold heading is the Bold file and not a synthesised one. */
+    val ui = FontFamily(
+        Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+        Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+    )
     val docArab = fam("NotoNaskhArabic-Regular.ttf", "NotoSansArabic-Regular.ttf")
     val docArabBold = fam("NotoNaskhArabic-Bold.ttf", "NotoNaskhArabic-Regular.ttf")
     val docLatn = fam("Inter-Regular.ttf")
@@ -51,7 +65,7 @@ fun AppTheme(vm: AppViewModel, fonts: AppFonts, lang: String, themeMode: String,
         primaryContainer = c.surfaceDim, onPrimaryContainer = c.primary,
         secondaryContainer = c.surfaceDim, onSecondaryContainer = c.ink, surfaceTint = c.primary,
     )
-    val family = if (vm.dirOf(lang) == "rtl") fonts.uiArab else fonts.uiLatn
+    val family = fonts.ui
     fun st(role: String): TextStyle { val r = tk.role(role); return TextStyle(fontFamily = family, fontSize = r.sizeSp.sp, lineHeight = r.lineSp.sp, fontWeight = FontWeight(r.weight)) }
     val typo = Typography(
         displayLarge = st("display"), displayMedium = st("display"), displaySmall = st("title1"),

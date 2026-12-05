@@ -11,7 +11,12 @@ for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).fi
     const o = await renderPdf(r, { fit: 'none' }); fs.writeFileSync('/tmp/fc.pdf', o.pdf); n++;
     const bb = execFileSync('pdftotext', ['-bbox', '/tmp/fc.pdf', '-'], { encoding: 'utf8' });
     const pages = bb.split('<page').slice(1);
-    const starts = pages.map(p => { const xs = [...p.matchAll(/<word xMin="([\d.]+)"/g)].map(x => +x[1] * PX); return xs.length ? Math.min(...xs) : null; }).filter(x => x !== null);
+    // a sidebar look carries a rail on the start side, so on page 1 the leftmost word is rail text, not the main column:
+    // measure the main column's own start edge (the rail is page 1 only, which is exactly what made this look drift)
+    const off = ({ compact: -3, normal: 0, relaxed: 4 })[m] || 0;
+    const mainStart = Math.max(12, 14 + off) + 58 + 8;
+    const isSide = t.startsWith('sidebar');
+    const starts = pages.map(p => { let xs = [...p.matchAll(/<word xMin="([\d.]+)"/g)].map(x => +x[1] * PX); if (isSide && r.dir !== 'rtl') xs = xs.filter(v => v >= mainStart - 1); return xs.length ? Math.min(...xs) : null; }).filter(x => x !== null);
     const spread = Math.max(...starts) - Math.min(...starts);
     if (spread > worst) worst = spread;
     if (spread > TOL) { bad++; console.error('FRAME START DRIFT', spread.toFixed(2) + 'mm >', TOL + 'mm', f, t, m, JSON.stringify(starts.map(v => +v.toFixed(1)))); }

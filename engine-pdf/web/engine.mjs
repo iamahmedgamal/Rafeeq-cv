@@ -51,6 +51,23 @@ export const stripSuspects = pdf => { const b = Buffer.from(pdf); const needle =
   while ((i = b.indexOf(needle, i)) !== -1) { b.fill(0x20, i, i + needle.length); i += needle.length; n++; }
   if (n > 1) throw new Error('unexpected: /Suspects false found ' + n + ' times'); return new Uint8Array(b.buffer, b.byteOffset, b.length); };
 const pages = pdf => (Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+// Sidebar rail budget (contracts 1.0.57 section 16): the rail is a fixed 58 mm block on page 1 and cannot flow to
+// page 2, so its size is decided from the data before layout. Same constants as template.typ. Past the budget the
+// renderer prints the skills and languages in the main column and keeps the contacts in the rail; nothing is dropped.
+const RAIL_CPL = 29, RAIL_MAX_LINES = 48;
+const SIDEBAR = new Set(['sidebar-1', 'sidebarcolour-1']);
+const plain = l => (l.runs || []).map(r => r.text).join('');
+export function railEstimate(resolved) {
+  if (!SIDEBAR.has(resolved.templateId)) return { lines: 0, overflow: false };
+  let n = 0;
+  for (const c of (resolved.header && resolved.header.contacts) || []) n += Math.max(1, Math.ceil(plain(c).length / RAIL_CPL));
+  for (const s of resolved.sections || []) if (s.kind === 'skills' || s.kind === 'languages') {
+    n += 2;
+    for (const it of s.items || []) for (const l of it.lines || []) n += Math.max(1, Math.ceil(plain(l).length / RAIL_CPL));
+  }
+  if (resolved.header && resolved.header.photo) n += 8;
+  return { lines: n, overflow: n > RAIL_MAX_LINES };
+}
 // Fit rule as a pure function over the per-level page counts. pagesByLevel[0] is natural.
 // First level (1..3) at or below target wins; otherwise the level with the fewest pages STRICTLY below natural (lowest level on ties); otherwise level 0.
 export function chooseFit(pagesByLevel, target) {
@@ -75,10 +92,11 @@ const compile = async (data, level, ex = {}) => { const a = await compile1(data,
 async function renderCore(resolved, { fit = 'none', target = 1 } = {}, ex = {}) {
   const data = JSON.stringify(resolved); const mk = async level => { const pdf = await compile(data, level, ex); return { pdf, pageCount: pages(pdf), fitLevel: level }; };
   const warn = uncoveredChars(resolved); const natural = await mk(0);
-  if (fit !== 'auto') return { ...natural, fitReached: natural.pageCount <= target, naturalPages: natural.pageCount, uncoveredChars: warn };
+  const rail = railEstimate(resolved);
+  if (fit !== 'auto') return { ...natural, fitReached: natural.pageCount <= target, naturalPages: natural.pageCount, uncoveredChars: warn, railOverflow: rail.overflow, railLines: rail.lines };
   const runs = [natural]; for (let l = 1; l <= 3; l++) runs.push(await mk(l));
   const pick = chooseFit(runs.map(r => r.pageCount), target);
-  return { ...runs[pick.level], fitReached: pick.reached, naturalPages: natural.pageCount, uncoveredChars: warn };
+  return { ...runs[pick.level], fitReached: pick.reached, naturalPages: natural.pageCount, uncoveredChars: warn, railOverflow: rail.overflow, railLines: rail.lines };
 }
 // two locales in one call: resolvedByLocale = { ar: resolvedAr, en: resolvedEn }
 export async function renderPair(resolvedByLocale, opts) { const out = {}; for (const [l, r] of Object.entries(resolvedByLocale)) out[l] = await renderPdf(r, opts); return out; }

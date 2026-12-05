@@ -99,11 +99,26 @@ jobs:
         working-directory: android
         run: gradle :app:compileDebugKotlin :app:compileDebugUnitTestKotlin -PcontractsDir="$GITHUB_WORKSPACE/contracts" --stacktrace
 
+      # The app tests that need nothing this repository does not already have. Named one by one, so this step runs
+      # exactly these three classes and cannot grow a silent pass over tests that would fail for a missing fixture.
+      - name: Run the app tests that need no external tree
+        working-directory: android
+        run: |
+          gradle :app:testDebugUnitTest -PcontractsDir="$GITHUB_WORKSPACE/contracts" \
+            --tests 'cv.app.MeasureTest' --tests 'cv.app.StyleBlockTest' --tests 'cv.app.PdfGlyphsTest' --stacktrace
+
       - name: Say what this run did not cover
         if: always()
         run: |
           {
-            echo "### :app:compileDebugKotlin + :app:compileDebugUnitTestKotlin"
+            echo "### :app"
             echo ""
-            echo "Compile only. No app unit test is executed here: \`:app:testDebugUnitTest\` needs \`-PimportFixturesDir\`, \`-PnativeSoDir\` and a host x86_64 \`libcvtypst.so\`."
+            echo "Compiled: \`:app:compileDebugKotlin\` and \`:app:compileDebugUnitTestKotlin\`."
+            echo ""
+            echo "Executed: \`cv.app.MeasureTest\`, \`cv.app.StyleBlockTest\`, \`cv.app.PdfGlyphsTest\` (Robolectric on the host JVM, contracts from this repo)."
+            echo ""
+            echo "Not executed, and why:"
+            echo "- \`com.cvapp.pdf.AllCasesRenderTest\`, \`com.cvapp.pdf.LongTokenRenderTest\`, \`com.cvapp.pdf.TypstNativeSmokeTest\` need \`-PnativeSoDir\`, a host x86_64 \`libcvtypst.so\` that is not in this repository."
+            echo "- \`cv.app.PdfImportHostTest\`, \`cv.app.PdfImportSweepTest\`, \`cv.app.WarningBreakdownTest\` need \`-PimportFixturesDir\`, lane A's fixture tree."
+            echo "- \`cv.app.AppBarShotTest\`, \`cv.app.ExportShotTest\`, \`cv.app.HomeLangShotTest\`, \`cv.app.PickerShotTest\` are Compose screenshot tests tuned for a 1 GB build box; they are not run here."
           } >> "$GITHUB_STEP_SUMMARY"

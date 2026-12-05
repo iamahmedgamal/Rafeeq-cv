@@ -19,6 +19,8 @@
   "twotone-1": (name: (28pt, 26pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 11pt, bulletgap: 2.6pt, margin: 15),
   "band-1": (name: (23pt, 22pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 15),
   "bandcolour-1": (name: (24pt, 23pt), role: (10pt, 11pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 15),
+  "sidebar-1": (name: (21pt, 20pt), role: (9.5pt, 10.5pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 10pt, entrygap: 9pt, bulletgap: 2.2pt, margin: 14),
+  "sidebarcolour-1": (name: (21pt, 20pt), role: (9.5pt, 10.5pt), contact: 8.5pt, sec: (9.5pt, 12pt), track: 0.085em, body: 10pt, lead: (0.736em, 0.866em), secgap: 10pt, entrygap: 9pt, bulletgap: 2.2pt, margin: 14),
   "framed-1": (name: (26pt, 24pt), role: (10pt, 11pt), contact: 8.5pt, sec: (10pt, 12.5pt), track: 0.085em, body: 10.5pt, lead: (0.786em, 0.916em), secgap: 12pt, entrygap: 10.5pt, bulletgap: 2.6pt, margin: 16),
 ).at(data.templateId, default: none)
 // Level 3 is maximum compression: every look comes down to one dense floor, so a look's roomier defaults cannot cost a page when the user asks for fewer pages. Gaps never exceed the clean-1 values and leading never exceeds it either; the 1em floor above headings still applies on top.
@@ -29,11 +31,25 @@
 #let L = (i) => if isr { i.at(1) } else { i.at(0) }
 #let pad = if lvl >= 3 { 0.3 } else { 1.0 }
 #let off = (compact: -3, normal: 0, relaxed: 4).at(data.style.margins, default: 0)
+// sidebar family: a 58 mm rail at the start margin (4 mm insets, 50 mm of text) carries the contacts, the skills and the
+// languages; the main column carries the name and everything else. The rail is a second reading block, never a second
+// column of roles. Page margins are asymmetric: start 14 + 58 + 8 = 80 mm, end 14 mm.
+#let side-look = tpl in ("sidebar-1", "sidebarcolour-1")
+#let side-colour = tpl == "sidebarcolour-1"
+#let rail-w = 58mm
+#let rail-gap = 8mm
+#let rail-pad = 4mm
+#let rail-text-w = rail-w - 2 * rail-pad
+#let rbody = 8.5pt
+#let rail-edge = if isr { "left" } else { "right" }
 #let mx0 = calc.max(12, P.margin + off) * 1mm
 #let mxb = if lvl >= 2 { calc.min(mx0, 12mm) } else { mx0 }
 #let band-look = tpl in ("band-1", "bandcolour-1", "creative-1")
 #let mx = if tpl == "cards-1" { calc.max(mxb, 15mm) } else if band-look or tpl == "twotone-1" { calc.max(mxb, 14.5mm) } else if tpl in ("boldheaders-1", "marker-1", "magazine-1") { calc.max(mxb, 12.3mm) } else { mxb }
+#let mstart = if side-look { mx + rail-w + rail-gap } else { mx }
 #let my = if lvl >= 2 { 12mm } else { calc.max(12mm, mx0 - 4mm) }
+#let mtop = my + (if lvl >= 3 { 0.3mm } else { 1.0mm })
+#let mbot = my + (if foot == 1 { 5.2mm } else { 1.2mm })
 #let scale = data.style.fontSizeScale
 #let body = if lvl >= 3 { calc.min(10pt, P.body) } else { P.body * scale }
 #let gap = if lvl >= 1 { 0.6 } else { 1.0 }
@@ -48,6 +64,8 @@
 #let accent = rgb(data.style.accent)
 #let colour-look = tpl in ("boldheaders-1", "magazine-1", "cards-1", "marker-1", "framed-1")
 #let white = rgb("#FFFFFF")
+#let rail-fg = if side-colour { white } else { ink }
+#let rail-muted = if side-colour { white } else { c333 }
 // reversed: the header text sits inside a colour fill and is painted white
 #let reversed = tpl in ("bandcolour-1", "twotone-1")
 #let tt-skip = tpl == "twotone-1" and data.sections.len() > 0 and data.sections.at(0).kind == "summary"
@@ -68,10 +86,7 @@
 }
 #let fx = calc.max(0mm, calc.min(6mm, mx - 12.2mm))
 #let fy = calc.max(0mm, calc.min(5mm, my - 12.2mm))
-#set page(paper: if data.page == "Letter" { "us-letter" } else { "a4" }, margin: (x: mx, top: my + (if lvl >= 3 { 0.3mm } else { 1.0mm }), bottom: my + (if foot == 1 { 5.2mm } else { 1.2mm })), footer: footer-fn, footer-descent: 0mm, background: if tpl == "framed-1" { context { let w = page.width; let h = page.height; place(top + left, dx: mx - fx, dy: my - fy, rect(width: w - 2 * (mx - fx), height: h - 2 * (my - fy) - 1mm, stroke: 0.6pt + accent)) } })
-#set text(font: ("Noto Sans", "Noto Naskh Arabic", "Noto Emoji"), size: body, lang: data.locale, dir: if isr { rtl } else { ltr }, fill: rgb("#1A1A1A"))
 #let bl = L(P.lead) - (if lvl >= 1 { 0.08em } else { 0em })
-#set par(leading: L(P.lead) - (if lvl >= 1 { 0.08em } else { 0em }), spacing: P.bulletgap * gap, justify: false)
 #let rs(r) = if r.at("isolate", default: false) { "\u{2066}" + r.text + "\u{2069}" } else { r.text }
 #let wa-end = regex("^(|.*\\s)(\u{0648}|\u{05D5}) $")
 #let runstr(runs) = {
@@ -103,7 +118,7 @@
 }
 #let sect-title(t, wrapped: false, idx: 0) = {
   let sz = L(P.sec)
-  let lab = if isr { text(size: sz, weight: "bold", fill: ink)[#t] } else { text(size: sz, weight: "bold", fill: ink, tracking: P.track)[#smallcaps(t)] }
+  let lab = if isr or side-look { text(size: sz, weight: "bold", fill: ink)[#t] } else { text(size: sz, weight: "bold", fill: ink, tracking: P.track)[#smallcaps(t)] }
   // the first heading under a header panel sits closer to it: the panel already separates the sections
   let sg = if band-look and idx == 1 { 0.5 } else { 1.0 }
   let above = if wrapped { 0pt } else { (calc.max(P.secgap * gap, floor) + bl) * sg }
@@ -173,14 +188,17 @@
 }
 // photo at the header end of a header row (single-column looks); the masthead keeps its text, the photo sits on the inline-end side in both scripts
 #let with-photo(x) = if has-photo { grid(columns: (1fr, auto), column-gutter: 10pt, x, photo-box()) } else { x }
-#let masthead = [
+#let masthead-text = [
 #text(size: L(P.name), weight: "bold", top-edge: "bounds", fill: if reversed { white } else if colour-look { ink } else { accent })[#runstr(data.header.name)]
 #if "headline" in data.header [
-  #v(0.8 * bl)
+  #v(if side-look { 3pt } else { 0.8 * bl })
   #text(size: L(P.role), fill: if reversed { white } else { ink })[#runstr(data.header.headline)]
 ]
-#v(0.7 * bl)
+]
 #let contacts-line = data.header.contacts.map(contact).join(text(fill: if tpl == "framed-1" or reversed { white } else { muted })[#(if isr { "   •   " } else { "   ·   " })])
+#let masthead = [
+#masthead-text
+#v(0.7 * bl)
 #if tpl == "framed-1" [
   #block(width: 100%, fill: accent, inset: (x: 6pt, y: 4pt), above: 0pt, below: 0pt)[#text(size: P.contact, fill: white)[#contacts-line]]
 ] else [
@@ -192,6 +210,69 @@
 #let bset = if tpl == "creative-1" { 8pt } else { 6pt }
 #let banded(x) = block(width: 100%, fill: band-fill, inset: (x: bpad, top: 6.5pt * pad, bottom: 5pt * pad), outset: (x: bset), above: 0pt, below: 0pt)[#x]
 #let with-photo-start(x) = if has-photo { grid(columns: (auto, 1fr), column-gutter: 10pt, align: horizon, photo-box(), x) } else { x }
+#let skill-section(s, sz: body, fg: ink, above: floor) = {
+  // consecutive skills with the same group label share a label line ("Label:") and one keyword line; ungrouped skills are one inline list
+  let gl(it) = { let l = it.lines.at(0); if "group" in l { l.group.map(r => r.text).join() } else { none } }
+  let segs = ()
+  for it in s.items {
+    let g = gl(it)
+    if segs.len() > 0 and segs.last().g == g { segs.last().items.push(it) } else { segs.push((g: g, items: (it,), label: if g == none { none } else { it.lines.at(0).group })) }
+  }
+  let ordered = segs.filter(sg => sg.g == none) + segs.filter(sg => sg.g != none)
+  ordered.map(sg => {
+    let kw = sg.items.map(it => runstr(it.lines.at(0).runs)).join("  ·  ")
+    if sg.g == none { block(above: above, below: 0pt)[#text(size: sz, fill: fg)[#kw]] } else {
+      block(above: above, below: 0pt, breakable: false)[#text(size: sz, weight: if isr { "regular" } else { "bold" }, fill: fg)[#runstr(sg.label):] #v(bl) #text(size: sz, fill: fg)[#kw]]
+    }
+  }).join()
+}
+// ---- sidebar rail ------------------------------------------------------------------------------------------------
+#let plaintext(l) = l.runs.map(r => r.text).join()
+// Rail budget. The rail is a fixed 58 mm block on page 1 and cannot flow to page 2, so its size is decided from the
+// data before layout. 29 characters per line is conservative at 8.5 pt in 50 mm of rail text for both scripts; 48 lines
+// stays inside the 250 mm a Letter page leaves between the margins. Past that the skills and languages print in the
+// main column at their resolved position and the rail keeps the contacts (and the photo). Nothing is ever dropped.
+#let rail-cpl = 29
+#let rail-max-lines = 48
+#let rail-est-lines = {
+  let n = 0
+  for c in data.header.contacts { n += calc.max(1, calc.ceil(plaintext(c).len() / rail-cpl)) }
+  for s in data.sections.filter(s => s.kind in ("skills", "languages")) {
+    n += 2
+    for it in s.items { for l in it.lines { n += calc.max(1, calc.ceil(plaintext(l).len() / rail-cpl)) } }
+  }
+  if has-photo { n += 8 }
+  n
+}
+#let rail-full = rail-est-lines <= rail-max-lines
+#let rail-sections = if rail-full { data.sections.filter(s => s.kind in ("skills", "languages")) } else { () }
+#let rail-heading(t) = block(above: 0pt, below: 2pt, breakable: false, width: 100%)[#text(size: rbody, weight: "bold", fill: rail-fg)[#t]]
+#let rail-contacts = block(above: 0pt, below: 0pt, width: 100%)[
+  #data.header.contacts.map(c => block(below: 1.6pt, width: 100%)[#text(size: rbody, fill: rail-muted)[#contact(c)]]).join()]
+#let rail-langs(s) = s.items.map(it => block(above: 2.5pt, below: 0pt, width: 100%)[
+  #it.lines.map(l => if l.role == "title" { text(size: rbody, weight: "bold", fill: rail-fg, runstr(l.runs)) } else { text(size: rbody, fill: rail-muted, runstr(l.runs)) }).join(linebreak())]).join()
+#let rail-body = [
+  #if has-photo [
+    #block(above: 0pt, below: 4mm, width: 100%)[#align(center, photo-box())]
+  ]
+  #rail-contacts
+  #for s in rail-sections [
+    #v(7pt)
+    #rail-heading(s.title.text)
+    #if s.kind == "skills" { skill-section(s, sz: rbody, fg: rail-fg, above: 2.5pt) } else { rail-langs(s) }
+  ]
+]
+// the rail treatment is painted only where rail content exists, inside the page margin, on page 1: the fill hugs the
+// content (4 mm inset all round) and the ink look gets a 0.6 pt rule on its inline-end edge instead of a fill
+#let rail-box = block(width: rail-w, inset: rail-pad, fill: if side-colour { accent } else { none }, stroke: if side-colour { none } else { ((rail-edge): 0.6pt + ink) })[#rail-body]
+#set page(paper: if data.page == "Letter" { "us-letter" } else { "a4" }, margin: if side-look { (left: if isr { mx } else { mstart }, right: if isr { mstart } else { mx }, top: mtop, bottom: mbot) } else { (x: mx, top: mtop, bottom: mbot) }, footer: footer-fn, footer-descent: 0mm, background: if tpl == "framed-1" { context { let w = page.width; let h = page.height; place(top + left, dx: mx - fx, dy: my - fy, rect(width: w - 2 * (mx - fx), height: h - 2 * (my - fy) - 1mm, stroke: 0.6pt + accent)) } }, foreground: if side-look { context {
+  // page 1 only: the rail never repeats on a continuation page, and the main column keeps its x-position there
+  if counter(page).get().first() == 1 {
+    place(top + left, dx: if isr { page.width - mx - rail-w } else { mx }, dy: mtop, rail-box)
+  }
+} })
+#set text(font: ("Noto Sans", "Noto Naskh Arabic", "Noto Emoji"), size: body, lang: data.locale, dir: if isr { rtl } else { ltr }, fill: rgb("#1A1A1A"))
+#set par(leading: L(P.lead) - (if lvl >= 1 { 0.08em } else { 0em }), spacing: P.bulletgap * gap, justify: false)
 #let tt-body = if tt-skip { data.sections.at(0).items.map(it => it.lines.map(l => runstr(l.runs)).join(" ")).join(parbreak()) } else { "" }
 #if tpl == "twotone-1" [
   #block(width: 100%, fill: accent, inset: (x: 6pt, top: calc.max(9pt * pad, 4pt), bottom: calc.max(11pt * pad, 8pt)), outset: (x: 6pt), above: 0pt, below: 0pt)[
@@ -210,6 +291,8 @@
   #align(center)[#masthead]
   #v(4pt)
   #line(length: 100%, stroke: 1pt + accent)
+] else if side-look [
+  #masthead-text
 ] else if tpl == "magazine-1" [
   #with-photo(masthead)
   #v(4pt * pad)
@@ -261,22 +344,6 @@
     block(above: abv, below: 0pt, breakable: true, width: 100%, inset: ((side): 10pt), stroke: ((side): 1pt + hair))[#inner]
   } else { inner }
 }
-#let skill-section(s) = {
-  // consecutive skills with the same group label share a label line ("Label:") and one keyword line; ungrouped skills are one inline list
-  let gl(it) = { let l = it.lines.at(0); if "group" in l { l.group.map(r => r.text).join() } else { none } }
-  let segs = ()
-  for it in s.items {
-    let g = gl(it)
-    if segs.len() > 0 and segs.last().g == g { segs.last().items.push(it) } else { segs.push((g: g, items: (it,), label: if g == none { none } else { it.lines.at(0).group })) }
-  }
-  let ordered = segs.filter(sg => sg.g == none) + segs.filter(sg => sg.g != none)
-  ordered.map(sg => {
-    let kw = sg.items.map(it => runstr(it.lines.at(0).runs)).join("  ·  ")
-    if sg.g == none { block(above: floor, below: 0pt)[#kw] } else {
-      block(above: floor, below: 0pt, breakable: false)[#text(weight: if isr { "regular" } else { "bold" }, fill: ink)[#runstr(sg.label):] #v(bl) #kw]
-    }
-  }).join()
-}
 // organised-1: the section name sits in a 34 mm gutter, the content in the main column, a hairline between sections.
 // Each entry is its own grid row, so a page break lands between entries and never inside one.
 #let org-label(t) = block(width: 100%, breakable: false)[#text(size: L(P.sec), weight: "bold", fill: accent, tracking: if isr { 0pt } else { 0.02em })[#t]]
@@ -294,7 +361,8 @@
       entry-ct(p.at(1), p.at(0), s))]).join()
   }
 }
-#for (si, s) in data.sections.enumerate() [#if tpl == "organised-1" [#org-section(si, s)] else [#if not (tt-skip and si == 0) [
+#for (si, s) in data.sections.enumerate() [#if side-look and rail-full and s.kind in ("skills", "languages") [
+] else if tpl == "organised-1" [#org-section(si, s)] else [#if not (tt-skip and si == 0) [
   #let tags = s.items.len() > 0 and s.items.all(it => it.lines.len() == 1 and it.lines.at(0).role == "tag")
   #let whole = tags or (s.kind in ("education", "languages") and s.items.len() <= 6)
   #let content = if tags { skill-section(s) } else { s.items.enumerate().map(p => entry-ct(p.at(1), p.at(0), s)).join() }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import cv.core.assist.FindingsResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Check mode: completeness, the keyword gap, findings next to their line.
@@ -46,10 +48,18 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
     var expanded by remember(cvId) { mutableStateOf(false) }
     var res by remember { mutableStateOf<Pair<FindingsResult, Map<String, String>>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(doc, pages[cvId], job) {
-        delay(500)
+    var attempt by remember(cvId) { mutableStateOf(0) }
+    LaunchedEffect(doc, pages[cvId], job, attempt) {
+        res = null
         failed = false
-        try { res = withContext(Dispatchers.Default) { vm.runChecks(cvId, job) } } catch (e: Exception) { failed = true }
+        delay(500)
+        // A check that neither returns nor throws used to leave the panel on a bare ellipsis with no end: the failure
+        // it could not see was an engine that never answers, not one that throws. Past this budget the panel says so
+        // in words and offers a way out, so no user can sit in front of a placeholder forever.
+        val out = withTimeoutOrNull(CHECKS_BUDGET_MS) {
+            try { withContext(Dispatchers.Default) { vm.runChecks(cvId, job) } } catch (e: Exception) { null }
+        }
+        if (out == null) failed = true else res = out
     }
     val locale = doc.cvs.firstOrNull { it.id == cvId }?.locale ?: "en"
 
@@ -64,12 +74,19 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(env.tokens.space("s3").dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton(env.t("ui.ats.open"), openAts, Modifier.fillMaxWidth())
         val r = res?.first
-        if (failed) Muted(env.t("ui.export.failed"))
         // No `return@Column` here: an early return out of a composable lambda leaves the composer's group unbalanced and
         // the screen dies in Stack.pop with an IndexOutOfBoundsException. The harness found it the moment Check mode was
-        // drawn before the checks had arrived. The rest of the panel is the else branch.
-        if (r == null) {
-            if (!failed) Muted("\u2026")
+        // drawn before the checks had arrived. The panel is a chain of branches instead.
+        if (failed) {
+            // The checks could not run. Say it in words, say that nothing was changed, and give a way out: a placeholder
+            // is not an answer, and neither is a dead end.
+            SectionCard {
+                RowTitle(env.t("ui.check.failed"))
+                Muted(env.t("ui.check.failedNote"))
+                SecondaryButton(env.t("ui.check.retry"), { attempt++ }, Modifier.fillMaxWidth())
+            }
+        } else if (r == null) {
+            Muted(env.t("ui.check.running"))
         } else {
 
         // The main thing, unboxed: how complete the CV is, at the size a number people act on deserves.
@@ -78,7 +95,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
                 Text(
                     r.completeness.percent.toString() + "%",
                     style = MaterialTheme.typography.displayMedium,
-                    modifier = Modifier.semantics { contentDescription = env.t("ui.check.completeness") + " " + r.completeness.percent + "%" },
+                    modifier = Modifier.testTag("check.percent").semantics { contentDescription = env.t("ui.check.completeness") + " " + r.completeness.percent + "%" },
                 )
                 Muted(env.t("ui.check.completeness"), Modifier.padding(start = 8.dp, bottom = 6.dp))
             }
@@ -120,6 +137,9 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}) {
         }
     }
 }
+
+/** How long the panel waits for the checks before it says they could not run. */
+private const val CHECKS_BUDGET_MS = 20_000L
 
 /** Worst first: an error outranks a warning, and an informational note comes last. */
 private fun rank(severity: String): Int = when (severity) {

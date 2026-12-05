@@ -209,6 +209,10 @@
  "ui.fit.detail": "تفاصيل الضبط",
  "ui.home.more": "المزيد",
  "ui.check.showAll": "عرض الكل ({0})",
+ "ui.check.failed": "تعذّر إجراء الفحص",
+ "ui.check.failedNote": "لم يتغير شيء. سيرتك كما هي.",
+ "ui.check.retry": "أعد المحاولة",
+ "ui.check.running": "جارٍ فحص سيرتك الذاتية…",
  "ui.check.showLess": "عرض أقل",
  "ui.check.fix": "الإصلاح",
  "ui.home.importShort": "استيراد"

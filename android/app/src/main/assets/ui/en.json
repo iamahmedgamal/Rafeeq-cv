@@ -208,6 +208,10 @@
  "ui.fit.detail": "Fit details",
  "ui.home.more": "More",
  "ui.check.showAll": "Show all ({0})",
+ "ui.check.failed": "The checks could not run",
+ "ui.check.failedNote": "Nothing was changed. Your CV is exactly as it was.",
+ "ui.check.retry": "Try again",
+ "ui.check.running": "Checking your CV…",
  "ui.check.showLess": "Show less",
  "ui.check.fix": "Fix",
  "ui.home.importShort": "Import"

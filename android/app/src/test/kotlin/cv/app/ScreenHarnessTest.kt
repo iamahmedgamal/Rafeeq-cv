@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,10 @@ import kotlin.test.assertTrue
  * What it is not: a device run, a golden-image comparison, or engine output. The PDF engine is a stub that reports a
  * fixed page count, so the fit panel and the check panel show their real layout with invented numbers. Roborazzi-style
  * golden diffing can be layered on top of the same files later; the capture itself does not depend on it.
+ *
+ * Every frame from here is stubbed in exactly one way: the page count and the fit level come from `StubPdf`, not from a
+ * render. The layout, the text, the strings and the findings are real. When a frame from this harness is shown to
+ * anyone, it is called stubbed, because the one number the design is about is the one the stub supplies.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w320dp-h1400dp-xhdpi")
@@ -70,6 +75,18 @@ class ScreenHarnessTest {
         vm.setPages(cvId, pages)
         vm.setFit(cvId, true)
         runBlocking { vm.measure(cvId) }
+
+        // The check path, warmed once with its duration printed. The panel's own first call is what the Check frame
+        // waits on, and without a number in the log a slow runner and a stuck one look the same from outside. The call
+        // is the same one the panel makes, so it warms whatever is lazy rather than faking anything.
+        val warm = Thread {
+            val t0 = System.currentTimeMillis()
+            runCatching { vm.runChecks(cvId, "") }
+            println("harness: first runChecks took ${System.currentTimeMillis() - t0} ms")
+        }
+        warm.start()
+        warm.join(30_000)
+        if (warm.isAlive) println("harness: first runChecks did not finish in 30 s")
 
         val noGo: (Screen) -> Unit = {}
         val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
@@ -105,10 +122,24 @@ class ScreenHarnessTest {
         for ((name, screen) in screens) {
             current = screen
             rule.waitForIdle()
-            // Check mode runs its checks on Dispatchers.Default behind a 500ms delay, so waitForIdle alone captures the
-            // ellipsis. Give it time to land, then let the main looper deliver the state.
+            // Check mode runs its checks on Dispatchers.Default behind a 500ms delay, and waitForIdle does not see that
+            // work. This waits for the panel's own content instead of for a stopwatch: a fixed sleep is how the frame
+            // came out as a screenshot of the waiting state, looking like a design that had not been drawn yet. If the
+            // checks never land the test fails here, which is the answer worth having.
             if (name == "check") {
-                Thread.sleep(2_000)
+                try {
+                    rule.waitUntil(30_000) {
+                        rule.onAllNodes(hasTestTag("check.percent")).fetchSemanticsNodes().isNotEmpty()
+                    }
+                } catch (e: Throwable) {
+                    // Capture the state the panel is actually in, then fail: the frame is the evidence.
+                    val view = rule.activity.window.decorView
+                    val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                    view.draw(Canvas(bmp))
+                    File("build/harness/$lang$tag").apply { mkdirs() }
+                        .resolve("check-nochecks.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    throw AssertionError("the checks never arrived: Check mode was still showing its waiting or failed state after 30 s", e)
+                }
                 rule.waitForIdle()
             }
             val view = rule.activity.window.decorView

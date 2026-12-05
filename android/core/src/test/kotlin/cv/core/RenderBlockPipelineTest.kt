@@ -189,14 +189,4 @@ class RenderBlockPipelineTest {
         assertFailsWith<PdfUnavailableException> { engine.render(resolve(doc("clean-1", nested)), template) }
     }
 
-    // ---- the engine's rule is the contract's own required set, so the two cannot drift
-    @Test fun theCompletenessRuleIsTheContract() {
-        fun required(file: String): List<String> {
-            val schema = Json.parseToJsonElement(File(dir, file).readText()).jsonObject
-            val render = (schema["\$defs"] as JsonObject)["Render"]!!.jsonObject
-            return (render["required"] as JsonArray).map { it.jsonPrimitive.content }
-        }
-        assertEquals(required("resolved-cv.schema.json"), RenderSnapshot.REQUIRED_TOP, "the engine input's rule is the contract's")
-        assertEquals(required("cv.schema.json"), RenderSnapshot.REQUIRED_TOP, "the document's rule is the same list")
-    }
 }

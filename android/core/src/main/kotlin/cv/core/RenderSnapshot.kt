@@ -215,13 +215,13 @@ object RenderSnapshot {
      * enforces cannot quietly stop being the rule the contract states.
      */
     val REQUIRED_TOP = listOf("schema", "fitLevel", "templateId", "templateHash", "page", "size", "margins", "rail", "accent", "inputs")
-    private val REQUIRED_PAGE = listOf("width", "height")
-    private val REQUIRED_PAIR = listOf("ltr", "rtl")
-    private val REQUIRED_SIZE = listOf("name", "role", "contact", "sec", "track", "body", "lead", "secgap", "entrygap", "bulletgap")
-    private val REQUIRED_MARGINS = listOf("top", "bottom", "start", "end")
-    private val REQUIRED_RAIL = listOf("dropped", "width", "gap", "pad", "textWidth", "body", "contact")
-    private val REQUIRED_INPUTS = listOf("footer", "dir", "fontSizeScale")
-    private val REQUIRED_BAND = listOf("reversed", "fill", "padding", "outset", "insetTop", "insetBottom", "marginFloor", "sectionGapMul")
+    internal val REQUIRED_PAGE = listOf("width", "height")
+    internal val REQUIRED_PAIR = listOf("ltr", "rtl")
+    internal val REQUIRED_SIZE = listOf("name", "role", "contact", "sec", "track", "body", "lead", "secgap", "entrygap", "bulletgap")
+    internal val REQUIRED_MARGINS = listOf("top", "bottom", "start", "end")
+    internal val REQUIRED_RAIL = listOf("dropped", "width", "gap", "pad", "textWidth", "body", "contact")
+    internal val REQUIRED_INPUTS = listOf("footer", "dir", "fontSizeScale")
+    internal val REQUIRED_BAND = listOf("reversed", "fill", "padding", "outset", "insetTop", "insetBottom", "marginFloor", "sectionGapMul")
 
     /**
      * What a present block is missing, as dotted paths, empty when it may render. Unknown keys are never a problem:

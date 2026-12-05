@@ -43,6 +43,9 @@
 #let rail-pad = 4mm
 #let rail-text-w = rail-w - 2 * rail-pad
 #let rbody = 8.5pt
+// Rail contacts keep their own size token: a clipped contact is one line, so its size is tuned on its own without
+// moving the skills, the languages or the rail headings.
+#let rcontact = 8.5pt
 #let rail-edge = if isr { "left" } else { "right" }
 // timeline: a 26 mm date rail with a hairline down the page, the role text in the main column. Dates stay text.
 #let tl-look = tpl == "timeline-1"
@@ -289,14 +292,54 @@
 #let rail-full = rail-est-lines <= rail-max-lines
 #let rail-sections = if rail-full { data.sections.filter(s => s.kind in ("skills", "languages")) } else { () }
 #let rail-heading(t) = block(above: 0pt, below: 2pt, breakable: false, width: 100%)[#text(size: rbody, weight: "bold", fill: rail-fg)[#t]]
-// A contact that is one unbroken token (a long URL or address) cannot wrap in a 50 mm rail, so it is broken inside the
-// column. The characters are untouched: only where the line turns over changes, exactly as a natural wrap would.
-#let rail-break-token(raw) = break-token-to(raw, rbody, rail-text-w)
-#let rail-contact-line(c) = context {
+// Rail contacts. A contact that fits the column - it has a space to wrap at, or it is narrower than the 50 mm text
+// column - prints as it always has. A contact that cannot fit (a URL or an address with no break opportunity, wider
+// than the column) is CLIPPED, not broken: the whole string stays on one line at full length, so the text layer keeps
+// it complete and the link carries the raw URL; the visible part is cut 7 pt short of the column edge, and three drawn
+// dots mark the cut in that gutter. The clip is one line high (1.2 em of the contact size), so a long address can
+// never grow the rail. The dots are drawn, not typed: a font ellipsis changes with the script and the fallback chain.
+#let clip-gutter = 7pt
+#let clip-w = rail-text-w - clip-gutter
+#let rail-line-h = 1.2 * rcontact
+#let rail-natural-w(raw) = measure(text(size: rcontact, top-edge: "bounds", bottom-edge: "bounds")[#raw], width: 100000pt).width
+#let rail-fits(raw) = raw.contains(" ") or rail-natural-w(raw) <= rail-text-w
+// three circles, radius 0.56 pt, centres 1.42 pt apart, on a line 0.62 em below the top of the line box
+#let rail-dots(fill) = box(width: 3.96pt, height: 1.12pt)[
+  // physical left, not start: in an RTL rail the group would otherwise mirror and sit one pitch further in
+  #place(top + left, dx: 0pt, circle(radius: 0.56pt, fill: fill))
+  #place(top + left, dx: 1.42pt, circle(radius: 0.56pt, fill: fill))
+  #place(top + left, dx: 2.84pt, circle(radius: 0.56pt, fill: fill))
+]
+#let rail-clip(c) = {
   let raw = c.runs.map(r => r.text).join()
   let k = c.runs.at(0).at("kind", default: "")
-  let body = if raw.contains(" ") or measure(text(size: rbody)[#raw]).width <= rail-text-w { contact(c) } else { rail-break-token(raw) }
-  if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
+  let t = text(size: rcontact, top-edge: "bounds", bottom-edge: "bounds", fill: rail-muted)[#runstr(c.runs)]
+  let w = rail-natural-w(raw) + 1pt
+  let inner = box(width: w, height: rail-line-h)[#place(top + start, t)]
+  let clipped = box(width: clip-w, height: rail-line-h, clip: true, inner)
+  let target = if k == "email" { "mailto:" + raw } else if k == "url" { if raw.starts-with("http") { raw } else { "https://" + raw } } else { none }
+  // The dots are suppressed when the cut hides less than 2 pt: the last glyph then ends at the clip edge and an
+  // ellipsis drawn 1.1 pt after it reads as a fourth character.
+  // Physical geometry in both document directions: the clipped run is LTR (a URL or an address), it is placed from the
+  // column's physical left edge and cut at the physical right, so the gutter and the dots are on the right in an
+  // Arabic rail too. The row block is the full 50 mm column, so the dots' x is arithmetic on it.
+  let dot-dx = rail-text-w - 3.9pt - 1.98pt
+  let dots = if w - clip-w > 2pt { place(top + left, dx: dot-dx, dy: 0.62 * rcontact - 0.56pt, rail-dots(rail-muted)) } else { none }
+  block(width: 100%, height: rail-line-h)[
+    #place(top + left, dx: 0pt, if target == none { clipped } else { link(target)[#clipped] })
+    #dots
+  ]
+}
+#let rail-contact-line(c) = context {
+  let raw = c.runs.map(r => r.text).join()
+  // A contact whose own runs are RTL keeps the widest-prefix break: the clip's cut side and gutter are verified for an
+  // LTR run (the URL and the address), and no case in the corpus holds a rail contact with a long RTL token.
+  let ltr-contact = c.runs.at(0).at("dir", default: "ltr") != "rtl"
+  if not rail-fits(raw) and not ltr-contact { block(width: 100%)[#text(size: rcontact, fill: rail-muted)[#break-token-to(raw, rcontact, rail-text-w)]] } else if rail-fits(raw) {
+    let k = c.runs.at(0).at("kind", default: "")
+    let body = contact(c)
+    if k == "email" { link("mailto:" + raw)[#body] } else if k == "url" { link(if raw.starts-with("http") { raw } else { "https://" + raw })[#body] } else { body }
+  } else { rail-clip(c) }
 }
 #let rail-contacts = block(above: 0pt, below: 0pt, width: 100%)[
   #data.header.contacts.map(c => block(below: 1.6pt, width: 100%)[#text(size: rbody, fill: rail-muted)[#rail-contact-line(c)]]).join()]

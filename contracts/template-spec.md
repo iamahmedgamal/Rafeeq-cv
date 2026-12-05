@@ -116,6 +116,30 @@ A rail plus a main column. The rail is a second reading block, never a second co
   rail's inline-end edge. `sidebarcolour-1` carries a solid fill in the look's own accent behind the 4 mm insets, no edge
   rule, and the fill hugs the content: it runs from the top margin to 4 mm below the last rail item, inside the page
   margin. A rail fill never bleeds to the paper edge; the 12 mm ink floor applies to it like any other mark.
+- Rail contacts and the clip (added 1.0.64): rail contacts print at `rcontact` (8.5 pt, its own token; the skills, the
+  languages and the rail headings stay at `rbody`). A contact that fits the 50 mm text column - it has a space to wrap
+  at, or its single token is narrower than the column - prints whole. A contact that cannot fit (a URL or an address
+  with no break opportunity) is clipped, not broken: the whole string stays on one line at full length, so the text
+  layer keeps it complete and the link carries the raw URL; the visible part is cut 7 pt short of the column edge (clip
+  box width 100% - 7 pt, height 1.2 em of the contact size, clip: true), and three drawn dots mark the cut in that
+  gutter (radius 0.56 pt, centres 1.42 pt apart, group centre line 3.9 pt in from the column's end edge, 0.62 em below
+  the top of the line box). The dots are drawn, not typed: a font ellipsis changes with the script and the fallback
+  chain. The link annotation is the clip box itself, so its /Rect covers exactly the visible line and stays inside the
+  column. Measured on 13-en-rail-fill sidebar-1 compact: five of the fourteen contacts clip; the rail's end rule runs
+  13.0 to 65.6 mm instead of 13.0 to 84.4 mm; the main column does not move (Skills at 131.1 mm before and after); the
+  page count is unchanged at 2. In an Arabic rail the geometry is physical, not logical: the clipped run is LTR, so it
+  is placed from the column's physical left and the dots sit in the physical right gutter (measured at 192.1 to 193.1 mm
+  with the column ending at 194.0 mm).
+- Two choices recorded with the clip (1.0.64): the dots are suppressed when the cut hides less than 2 pt, because the
+  last glyph then ends at the clip edge and an ellipsis drawn 1.1 pt after it reads as a fourth character; and the
+  widest-prefix break (`break-token-to`) is no longer reachable in the rail - a rail contact either fits or clips -
+  while the main column's contact line keeps the break, which is where a 290-character address used to paint past the
+  margin. A contact whose own runs are RTL also keeps the break: the cut side and the gutter are verified for an LTR
+  run, and no corpus case holds a rail contact with a long RTL token, so that geometry follows the same rule and is
+  named untested.
+- Clipping does not change the rail's height estimate: a contact is still counted at ceil(characters / 29) lines, so
+  clipping can only make the rail shorter than its budget and can never promote the skills or the languages into the
+  rail. 13-en-rail-fill is built to cross the 48-line threshold and still crosses it.
 - Rail typography: 8.5 pt body, 8.5 pt bold section titles, no tracking and no small caps in either script, ink on paper
   for `sidebar-1` and white on the fill for `sidebarcolour-1`. The section heading casing rule of section 41 applies: no
   template changes the case of any string.

@@ -232,13 +232,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val b = before.cvs.firstOrNull { it.id == cvId } ?: return
         val a = after.cvs.firstOrNull { it.id == cvId } ?: return
         if (a.render == null || blockInputs(b) == blockInputs(a)) return
-        val block = snapshotFor(a, RenderSnapshot.levelOf(a.render) ?: 0) ?: return
-        if (block == a.render) return
-        val updated = _doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it })
-        // the block belongs to the same gesture, so undo and redo carry the document and its block together: no second step,
-        // and a redo can never bring back a document whose block no longer matches its style
-        undo.replaceCurrent(updated)
-        writeWithoutUndo(updated, cvId)
+        val level = RenderSnapshot.levelOf(a.render) ?: 0
+        // Deriving the block is resolver work plus JSON, and it ran on the caller's thread, which for a style gesture is the
+        // main thread: the frame could not be drawn until it finished. It runs on a background dispatcher here.
+        //
+        // The guard is the part that matters. The derivation takes long enough for another edit to land while it runs, and
+        // the document it lands on may no longer be the one this gesture produced. The block stays valid for as long as the
+        // values it is derived from are unchanged, so it is written only if they still are, and it is written into the
+        // document as it stands now. A newer style or look is left to the edit that changed it, which derives its own block:
+        // dropping the result instead would lose this gesture's block whenever an unrelated edit followed it.
+        val inputs = blockInputs(a)
+        viewModelScope.launch {
+            val block = withContext(Dispatchers.Default) { snapshotFor(a, level) } ?: return@launch
+            val cv = _doc.value.cvs.firstOrNull { it.id == cvId } ?: return@launch
+            if (cv.render == null || blockInputs(cv) != inputs) return@launch
+            if (block == cv.render) return@launch
+            val updated = _doc.value.copy(cvs = _doc.value.cvs.map { if (it.id == cvId) it.copy(render = block) else it })
+            // the block belongs to the same gesture, so undo and redo carry the document and its block together: no second
+            // step, and a redo can never bring back a document whose block no longer matches its style
+            undo.replaceCurrent(updated)
+            writeWithoutUndo(updated, cvId)
+        }
     }
 
     /** A write that is not a user edit (the render snapshot follows the measurement), so it must not add an undo step. */

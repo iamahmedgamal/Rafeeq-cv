@@ -75,11 +75,12 @@ class ScreenHarnessTest {
         level: Int = 1,
         case: String = "corpus/cases/01-ar-experienced.json",
         jobText: String = "",
+        doc: cv.core.CvDocument? = null,
     ) {
         val app = RuntimeEnvironment.getApplication()
         Settings.of(app).uiLang = lang
         val corpus = File(System.getProperty("contractsDir") ?: "../../contracts", case)
-        val seeded = Codec.parseDocument(corpus.readText())
+        val seeded = doc ?: Codec.parseDocument(corpus.readText())
         FileCvStore(File(app.filesDir, "cv")).save(seeded, seeded.cvs.first().id)
         Engines.pdf = StubPdf(pages, level)
         val vm = AppViewModel(app)
@@ -196,6 +197,17 @@ class ScreenHarnessTest {
                     )
                     println("harness: ${f3.absolutePath} (places open)")
                 }
+                // The control this frame is about has to be on screen in the frame that claims to show it.
+                val showAll = rule.onNode(hasTestTag("check.showAll"))
+                showAll.performScrollTo()
+                rule.waitForIdle()
+                showAll.assertIsDisplayed()
+                val v4 = rule.activity.window.decorView
+                val b4 = Bitmap.createBitmap(v4.width, v4.height, Bitmap.Config.ARGB_8888)
+                v4.draw(Canvas(b4))
+                val f4 = File(outDir, "check-showall.png")
+                f4.outputStream().use { b4.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                println("harness: ${f4.absolutePath} (Show all on screen)")
             }
         }
     }
@@ -219,6 +231,36 @@ class ScreenHarnessTest {
         }
     }
 
+    /**
+     * The Show all fixture, from this module's own test resources: a CV with several different problems in it, so the
+     * panel has more than three cards to show. It is not a corpus case on purpose - the corpus is a parity contract with
+     * its own expected output, and this is a harness fixture whose only job is to make one branch of the panel exist.
+     */
+    private fun showAllFixture(): cv.core.CvDocument {
+        val url = javaClass.classLoader!!.getResource("harness/showall-multi-problem.json")
+            ?: error("harness/showall-multi-problem.json is missing from the test resources")
+        return Codec.parseDocument(url.readText())
+    }
+
+    /**
+     * The distinct problems a document's findings make, keyed the way the panel keys them: the rendered sentence, plus
+     * the section it sits in. The section half only ever splits a problem further, so the sentences alone are a lower
+     * bound: four sentences here are four cards there, whatever the sections turn out to be.
+     */
+    private fun distinctProblems(app: android.app.Application, doc: cv.core.CvDocument, lang: String): List<String> {
+        val assist = cv.core.assist.Assist(cv.core.assist.AssistData { n ->
+            app.assets.open("assist/$n").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        })
+        val json = cv.core.Codec.json.encodeToJsonElement(cv.core.CvDocument.serializer(), doc)
+            as kotlinx.serialization.json.JsonObject
+        val strings = UiStrings(app)
+        val findings = runCatching { assist.runChecks(json, doc.cvs.first().id, 2, null) }.getOrNull()?.findings.orEmpty()
+        return findings.map { f ->
+            val ps = f.params.orEmpty().map { (k, v) -> k to v }.toTypedArray()
+            strings.get(lang, f.messageKey, *ps)
+        }.distinct()
+    }
+
     @Test fun everyScreenEnglish() = shootAll("en")
 
     @Test fun everyScreenArabic() = shootAll("ar")
@@ -239,19 +281,30 @@ class ScreenHarnessTest {
     )
 
     /**
-     * The show-all branch: more findings than the three the panel shows, so the frame has to have "Show all (n)" in it.
-     * The case is chosen from the printed counts rather than guessed, and the choice is printed too. Stubbed like every
-     * frame here: the page count.
+     * The show-all branch: more than three *problems*, because that is the number the panel counts. It shows three cards
+     * and then "Show all (n)", and the control only exists when the cards number more than three.
+     *
+     * A corpus case cannot supply this frame. The panel's problem is the rendered sentence plus the section it sits in,
+     * and the corpus tops out at three of those: 06-ar-multi-page's eighteen findings are one repeated word in one
+     * section, which is one problem. So the fixture is the harness's own, built to carry several different problems at
+     * once, and the count is asserted before the frame is taken rather than discovered in the failure.
+     *
+     * What this frame proves is that the branch exists and that the control is on screen when the frame is written. It
+     * proves nothing about how good the control is: the document behind it was written to trip six checks at once and no
+     * real CV looks like it. And the six problems are predicted from the check code, not observed - the assertion below
+     * is what turns the prediction into a fact, and it fails with the sentences if it is wrong.
      */
     @Test fun checkShowAll() {
-        val counts = findingsPerCase(RuntimeEnvironment.getApplication())
-        counts.forEach { println("harness: case ${it.first} findings=${it.second} completeness=${it.third}%") }
-        val over = counts.filter { it.second > 3 }
-        val pick = over.maxByOrNull { it.second } ?: counts.maxByOrNull { it.second }!!
-        println("harness: show-all case ${pick.first} with ${pick.second} findings (${over.size} cases have more than three)")
+        val app = RuntimeEnvironment.getApplication()
+        val doc = showAllFixture()
+        val problems = distinctProblems(app, doc, "en")
+        problems.forEach { println("harness: show-all problem: $it") }
+        assertTrue(
+            problems.size > 3,
+            "the show-all fixture yields ${problems.size} distinct problem(s) and the control needs four: $problems",
+        )
         shootAll(
-            "en", tag = "-showall",
-            case = "corpus/cases/${pick.first}",
+            "en", tag = "-showall", doc = doc,
             jobText = "Backend engineer, Kotlin, PostgreSQL, Kubernetes, Terraform, observability and on-call rotation.",
         )
     }

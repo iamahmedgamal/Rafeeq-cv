@@ -87,7 +87,11 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     // layer. Same resolved model as the PDF and the plain-text export, through cv.core.Docx.
     val saveDocx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) { uri: Uri? ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri)?.use { it.write(cv.core.Docx.write(vm.resolved(cvId))) }; msg = env.t("ui.export.saved")
+            val r = vm.resolved(cvId)
+            // The photo the page shows, when the CV has one: the same bytes the preview decodes. A photo the store cannot
+            // read is left out rather than written as a broken part, so the file still opens.
+            val photo = r.header.photo?.let { ref -> vm.photos.file(ref)?.let { f -> runCatching { f.readBytes() }.getOrNull() } }
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(cv.core.Docx.write(r, photo)) }; msg = env.t("ui.export.saved")
         } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
     }
     Page(env.t("ui.export.title"), back) { pad ->

@@ -38,6 +38,12 @@ class DocxTest {
         error("unreachable")
     }
 
+    private fun names(b: ByteArray): List<String> {
+        val out = mutableListOf<String>()
+        ZipInputStream(ByteArrayInputStream(b)).use { z -> while (true) { val e = z.nextEntry ?: break; out += e.name } }
+        return out
+    }
+
     /** Paragraph text in document order, with the bullet marker the writer adds in front of a list item. */
     private fun paragraphs(xml: String): List<String> =
         Regex("<w:t[^>]*>(.*?)</w:t>", RegexOption.DOT_MATCHES_ALL).findAll(xml)
@@ -75,6 +81,39 @@ class DocxTest {
         assertTrue(ar.contains("<w:rtl/>"), "an Arabic document marks its runs right-to-left")
         assertFalse(en.contains("<w:bidi/>"), "an English document must not be forced right-to-left")
         assertFalse(en.contains("<w:rtl/>"), "an English document must not mark its runs right-to-left")
+    }
+
+    /**
+     * The photo is a picture part, and the file a CV exports is a file with a face in it: an Egyptian CV is expected to
+     * carry one. The bytes here are a PNG header with a 400 x 300 size, not a picture to look at, because the assertion
+     * is about the package the writer builds; the rendered proof of the same shape is the lane's LibreOffice frame.
+     */
+    @Test fun carriesThePhotoAsAPicturePartAndNoWords() {
+        val png = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+            0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, // IHDR, 13 bytes
+            0, 0, 0x01, 0x90.toByte(), // width 400
+            0, 0, 0x01, 0x2C, // height 300
+            8, 2, 0, 0, 0, // depth, colour type, compression, filter, interlace
+        )
+        val r = resolved("01")
+        val without = Docx.write(r)
+        val with = Docx.write(r, png)
+        val xml = part(with, "word/document.xml")
+        assertTrue("word/media/image1.png" in names(with), "the picture is a part of the package")
+        assertTrue(part(with, "[Content_Types].xml").contains("<Default Extension=\"png\" ContentType=\"image/png\"/>"))
+        assertTrue(part(with, "word/_rels/document.xml.rels").contains("Target=\"media/image1.png\""))
+        assertTrue(xml.contains("<w:drawing"), "the photo is a drawing, not a word")
+        assertTrue(xml.contains("r:embed=\"rId2\""), "the drawing points at the image part")
+        // 400 x 300 cropped to a square loses 12.5% of the width on each side and nothing of the height: a crop, not a squash
+        assertTrue(xml.contains("<a:srcRect l=\"12500\" t=\"0\" r=\"12500\" b=\"0\"/>"))
+        val extent = Regex("<wp:extent cx=\"(\\d+)\" cy=\"(\\d+)\"/>").find(xml)!!.groupValues
+        assertEquals(extent[1], extent[2], "the photo box is square")
+        assertEquals(864000, extent[1].toInt(), "24 mm is 864000 EMU")
+        assertEquals(paragraphs(part(without, "word/document.xml")), paragraphs(xml), "a photo adds no word to the document")
+        // Anything that is not a PNG or a JPEG is left out, so a stray file never becomes a broken picture part.
+        assertFalse(part(Docx.write(r, ByteArray(40)), "word/document.xml").contains("<w:drawing"))
+        assertFalse("word/media/image1.png" in names(Docx.write(r, ByteArray(40))))
     }
 
     @Test fun isAWellFormedPackageWordCanOpen() {

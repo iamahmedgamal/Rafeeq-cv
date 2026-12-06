@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import cv.core.AtsView
+import cv.core.Docx
 import cv.core.Edit
 import androidx.compose.material3.MaterialTheme
 import cv.core.JsonResumeExport
@@ -82,7 +84,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     // Plain text reads the resolved model, not a PDF, so it is the one file that survives a screener's extraction: the
     // PDF's text layer splits an Arabic lam-alef ligature into separate runs and stores العملاء as اءلالعم
     // (delivery/ARABIC-PDF-FINDING.md). AtsView is the same text the "what an ATS sees" screen already shows.
-    val saveTxt = saver("text/plain") { cv.core.AtsView.text(vm.resolved(cvId)) }
+    val saveTxt = saver("text/plain") { AtsView.text(vm.resolved(cvId)) }
     // The .docx is the export a screening system reads: text stays text, so no Arabic word can be lost to a page's text
     // layer. Same resolved model as the PDF and the plain-text export, through cv.core.Docx.
     val saveDocx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) { uri: Uri? ->
@@ -91,7 +93,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
             // The photo the page shows, when the CV has one: the same bytes the preview decodes. A photo the store cannot
             // read is left out rather than written as a broken part, so the file still opens.
             val photo = r.header.photo?.let { ref -> vm.photos.file(ref)?.let { f -> runCatching { f.readBytes() }.getOrNull() } }
-            ctx.contentResolver.openOutputStream(uri)?.use { it.write(cv.core.Docx.write(r, photo)) }; msg = env.t("ui.export.saved")
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(Docx.write(r, photo)) }; msg = env.t("ui.export.saved")
         } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
     }
     Page(env.t("ui.export.title"), back) { pad ->
@@ -144,7 +146,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
                 SecondaryButton(env.t("ui.export.jsonResume"), { saveJson.launch("$baseName.json") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.text"), { saveTxt.launch("$baseName.txt") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.copyText"), {
-                    val text = cv.core.AtsView.text(vm.resolved(cvId))
+                    val text = AtsView.text(vm.resolved(cvId))
                     (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                         .setPrimaryClip(android.content.ClipData.newPlainText(env.t("ui.export.text"), text))
                     msg = env.t("ui.export.copied")
@@ -411,7 +413,7 @@ fun ImportScreen(vm: AppViewModel, go: (Screen) -> Unit, back: () -> Unit) {
 fun AtsScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     val env = LocalEnv.current
     val doc by vm.doc.collectAsState()
-    val text = remember(doc) { cv.core.AtsView.text(vm.resolved(cvId)) }
+    val text = remember(doc) { AtsView.text(vm.resolved(cvId)) }
     Page(env.t("ui.ats.title"), back) { pad ->
         ListPage(pad) {
             item { SectionCard {

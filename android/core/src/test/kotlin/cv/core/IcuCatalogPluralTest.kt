@@ -28,8 +28,7 @@ class IcuCatalogPluralTest {
         val ns = listOf(0L, 1L, 2L, 3L, 11L, 100L)
         for (code in listOf("en", "ar")) {
             val cat = catalog(code)
-            // Every key carrying plural syntax, so a new one is covered the day it lands, plus label.years, which takes its
-            // number through a plain placeholder and so must show it at every count.
+            // Every key carrying plural syntax, so a new one is covered the day it lands.
             val keys = (cat.filterValues { it.contains(", plural,") }.keys + "label.years").distinct().sorted()
             for (k in keys) {
                 val raw = cat[k] ?: error("$code missing $k")
@@ -40,11 +39,9 @@ class IcuCatalogPluralTest {
                 for ((i, s) in out.withIndex()) {
                     assertFalse(s.contains('{') || s.contains('}'), "$code $k n=${ns[i]} left braces: $s")
                     assertFalse(s.contains('\u27E6'), "$code $k n=${ns[i]} fell back to key marker")
-                    // The rule, not a per-key exception: an Arabic plural block writes 1 and 2 as a word («مرة واحدة»,
-                    // «مرتين», «شهرين», «كلمتان») and carries no numeral; every other count, in every language, keeps one.
-                    // label.years has no plural block, so it keeps its numeral: «1 سنة» and «2 سنة» should be «سنة واحدة»
-                    // and «سنتان», but it is a plain label outside the checks and out of this batch - named here so the
-                    // exception cannot read as permission.
+                    // The rule, with no per-key exception left: an Arabic plural block writes 1 and 2 as a word
+                    // («مرة واحدة», «مرتين», «شهرين», «كلمتان», «سنة واحدة», «سنتان») and carries no numeral; every other
+                    // count, in every language, keeps one.
                     if (code == "ar" && isPlural && ns[i] in 1L..2L) {
                         assertFalse(s.contains(ns[i].toString()), "$code $k n=${ns[i]} kept a numeral Arabic fuses: $s")
                     } else {

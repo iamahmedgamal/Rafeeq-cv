@@ -38,7 +38,7 @@
  "label.present": "حتى الآن",
  "label.page": "صفحة",
  "label.pageOf": "من",
- "label.years": "{n} سنة",
+ "label.years": "{n, plural, one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
  "level.expert": "خبير",
  "date.mmm.1": "يناير",
  "date.mmm.2": "فبراير",

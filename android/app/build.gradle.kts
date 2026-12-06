@@ -70,22 +70,27 @@ tasks.withType<Test>().configureEach {
     (project.findProperty("contractsDir") as String?)?.let { systemProperty("contractsDir", it) }
     (project.findProperty("importFixturesDir") as String?)?.let { systemProperty("importFixturesDir", it) }
 
-    // Suites that need a tree which is not in this repository. PdfImportHostTest, PdfImportSweepTest and
-    // WarningBreakdownTest all read -PimportFixturesDir in a field initialiser, so without the property they die in the
-    // test constructor and the run reads as a regression. Same rule as core/build.gradle.kts: exclude only when the
-    // property is absent, and print the exclusion by name, so a green run never hides a test it did not run.
+    // Suites that need a tree or a binary which is not in this repository. They read a property in a field initialiser
+    // or load libcvtypst through JNI, so without the property they throw inside the test and the run reads as a
+    // regression. Same rule as core/build.gradle.kts: exclude only when the property is absent, and print the exclusion
+    // by name, so a missing directory or .so can never look like a failure or a pass.
     val needsImportFixturesDir = listOf(
         "cv.app.PdfImportHostTest",
         "cv.app.PdfImportSweepTest",
         "cv.app.WarningBreakdownTest"
     )
-    if (project.findProperty("importFixturesDir") == null) {
-        filter { needsImportFixturesDir.forEach { excludeTestsMatching(it) } }
+    val needsNativeSoDir = listOf(
+        "com.cvapp.pdf.TypstNativeSmokeTest",
+        "com.cvapp.pdf.LongTokenRenderTest",
+        "com.cvapp.pdf.AllCasesRenderTest"
+    )
+    val excluded = mutableListOf<String>()
+    if (project.findProperty("importFixturesDir") == null) excluded += needsImportFixturesDir
+    if (project.findProperty("nativeSoDir") == null) excluded += needsNativeSoDir
+    if (excluded.isNotEmpty()) {
+        filter { excluded.forEach { excludeTestsMatching(it) } }
         doFirst {
-            logger.lifecycle(
-                "EXCLUDED, not run (no -PimportFixturesDir points at lane D's fixtures-lane-a): " +
-                    needsImportFixturesDir.joinToString(", ")
-            )
+            logger.lifecycle("EXCLUDED, not run (no property points at the tree or binary they need): " + excluded.joinToString(", "))
         }
     }
 

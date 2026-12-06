@@ -11,12 +11,16 @@ export ANDROID_HOME=$HOME/android-sdk JAVA_HOME=$HOME/jdk17
   -PnativeSoDir=/tmp/nativeso
 ```
 
-Both properties below point into lane D's workdir, which is **not in this repository and not present on
-the box this queue was checked on**. Five tests read them. `PdfImportHostTest`, `PdfImportSweepTest` and
+None of the directories or binaries below is in this repository, and none is present on the box this queue was
+checked on. Five tests read the two lane D properties: `PdfImportHostTest`, `PdfImportSweepTest` and
 `WarningBreakdownTest` (app) need `importFixturesDir`; `ImporterTest` and `ImportPipelineTest` (core) need
-`importerDir`. When a property is absent, those tests are excluded by name and the run prints
-`EXCLUDED, not run ...`, so a green suite is never a claim about them. **They have not run** in the tree
-these patches were checked on. Pass the properties and they run as before:
+`importerDir`. `nativeSoDir` gates three more, `TypstNativeSmokeTest`, `LongTokenRenderTest` and
+`AllCasesRenderTest`, which load `libcvtypst.so` through JNI and throw `UnsatisfiedLinkError` without it.
+
+The rule in both modules is the same: **a missing directory or binary is excluded by name and the run prints
+`EXCLUDED, not run ...`**, so it can never look like a failure and never like a pass. A green suite is not a
+claim about an excluded test. **None of those eleven has run** in the tree these patches were checked on.
+Pass the properties and they run as before:
 
 ```sh
 ~/gradle-7.6.4/bin/gradle :app:testDebugUnitTest \

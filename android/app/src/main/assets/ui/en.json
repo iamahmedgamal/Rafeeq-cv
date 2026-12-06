@@ -162,6 +162,7 @@
  "ui.export.text": "Plain text",
  "ui.export.copyText": "Copy as text",
  "ui.export.copied": "Copied.",
+ "ui.export.docx": "Word document",
  "ui.export.failed": "Something went wrong. Nothing was changed.",
  "ui.export.engineUnavailable": "PDF export is unavailable because the PDF engine failed its integrity check. You can still write and save your CV. Reinstall the app to fix this.",
  "ui.versions.title": "Earlier versions",

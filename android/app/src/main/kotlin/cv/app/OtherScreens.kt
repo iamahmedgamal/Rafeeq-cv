@@ -83,6 +83,13 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     // PDF's text layer splits an Arabic lam-alef ligature into separate runs and stores العملاء as اءلالعم
     // (delivery/ARABIC-PDF-FINDING.md). AtsView is the same text the "what an ATS sees" screen already shows.
     val saveTxt = saver("text/plain") { cv.core.AtsView.text(vm.resolved(cvId)) }
+    // The .docx is the export a screening system reads: text stays text, so no Arabic word can be lost to a page's text
+    // layer. Same resolved model as the PDF and the plain-text export, through cv.core.Docx.
+    val saveDocx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) { uri: Uri? ->
+        if (uri != null) try {
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(cv.core.Docx.write(vm.resolved(cvId))) }; msg = env.t("ui.export.saved")
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
+    }
     Page(env.t("ui.export.title"), back) { pad ->
         ListPage(pad) {
             item { SectionCard {
@@ -128,6 +135,7 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
                         } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (t: Throwable) { msg = env.t("ui.export.failed") }
                     }
                 }, Modifier.fillMaxWidth(), enabled = !unavailable && other != null)
+                SecondaryButton(env.t("ui.export.docx"), { saveDocx.launch("$baseName.docx") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.markdown"), { saveMd.launch("$baseName.md") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.jsonResume"), { saveJson.launch("$baseName.json") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.text"), { saveTxt.launch("$baseName.txt") }, Modifier.fillMaxWidth())

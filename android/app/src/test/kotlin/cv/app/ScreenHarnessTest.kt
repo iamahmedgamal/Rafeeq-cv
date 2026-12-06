@@ -76,6 +76,7 @@ class ScreenHarnessTest {
         case: String = "corpus/cases/01-ar-experienced.json",
         jobText: String = "",
         doc: cv.core.CvDocument? = null,
+        only: Set<String> = emptySet(),
     ) {
         val app = RuntimeEnvironment.getApplication()
         Settings.of(app).uiLang = lang
@@ -128,6 +129,8 @@ class ScreenHarnessTest {
             "fit" to { Box(Modifier.fillMaxSize().padding(12.dp)) { FitPanel(vm, cvId) } },
         )
 
+        val shoot = if (only.isEmpty()) screens else screens.filter { it.first in only }
+
         var current by mutableStateOf<@Composable () -> Unit>({})
         rule.setContent {
             val d = LocalDensity.current
@@ -138,7 +141,7 @@ class ScreenHarnessTest {
             }
         }
         val outDir = File("build/harness/$lang$tag").apply { mkdirs() }
-        for ((name, screen) in screens) {
+        for ((name, screen) in shoot) {
             current = screen
             rule.waitForIdle()
             // Check mode runs its checks on Dispatchers.Default behind a 500ms delay, and waitForIdle does not see that
@@ -336,4 +339,28 @@ class ScreenHarnessTest {
 
     /** The largest system font scale, where Arabic labels wrap and the layouts have to hold. */
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)
+
+    /**
+     * The editor bar's page count at the only width where it can overflow. 240dp leaves the label 96dp after the back
+     * icon and the two icon buttons (48dp each, and dp does not scale with the font), while "999 pages" needs 125-128dp
+     * at fontScale 2.0 and "999 صفحة" needs 110-114dp. 240dp is narrower than any device this app ships to, so these
+     * frames prove the ellipsis works, not that a user meets it: see delivery/OVERFLOW-FIXTURE-SPEC.md for the
+     * arithmetic. Only the editor is shot, because the other screens were never laid out at 240dp.
+     */
+    @Config(sdk = [33], qualifiers = "w240dp-h1400dp-xhdpi")
+    @Test fun editorPageCountEllipsisesAtTheNarrowestWidth() =
+        shootAll("en", tag = "-pages999", fontScale = 2.0f, pages = 999, only = setOf("editor"))
+
+    @Config(sdk = [33], qualifiers = "w240dp-h1400dp-xhdpi")
+    @Test fun editorPageCountEllipsisesAtTheNarrowestWidthAr() =
+        shootAll("ar", tag = "-pages999", fontScale = 2.0f, pages = 999, only = setOf("editor"))
+
+    /** Same width and count at the normal font: the control, where the label fits and nothing is ellipsised. */
+    @Config(sdk = [33], qualifiers = "w240dp-h1400dp-xhdpi")
+    @Test fun editorPageCountAtTheNarrowestWidthNormalFont() =
+        shootAll("en", tag = "-pages999-fs1", pages = 999, only = setOf("editor"))
+
+    /** The real-width control at the app's own 320dp and the largest font: the label fits, so nothing is clipped. */
+    @Test fun editorPageCountAtTheHarnessWidthLargestFont() =
+        shootAll("en", tag = "-pages999-w320", fontScale = 2.0f, pages = 999, only = setOf("editor"))
 }

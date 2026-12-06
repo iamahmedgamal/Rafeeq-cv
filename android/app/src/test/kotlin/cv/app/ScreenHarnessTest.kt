@@ -77,6 +77,7 @@ class ScreenHarnessTest {
         jobText: String = "",
         doc: cv.core.CvDocument? = null,
         only: Set<String> = emptySet(),
+        capturePlaces: Boolean = false,
     ) {
         val app = RuntimeEnvironment.getApplication()
         Settings.of(app).uiLang = lang
@@ -183,23 +184,29 @@ class ScreenHarnessTest {
             // frame swiped eight times and captured whatever was on screen, and the file came out byte-identical to the
             // frame above: a second capture that cannot show the change proves nothing. This one opens the card's places
             // and asserts the frame actually changed before writing it.
-            if (name == "check" && tag == "-showall") {
+            if (name == "check" && capturePlaces) {
                 val before = f.readBytes()
                 val places = rule.onAllNodes(hasTestTag("check.places"))
-                if (places.fetchSemanticsNodes().isNotEmpty()) {
-                    places[0].performClick()
-                    rule.waitForIdle()
-                    val v3 = rule.activity.window.decorView
-                    val b3 = Bitmap.createBitmap(v3.width, v3.height, Bitmap.Config.ARGB_8888)
-                    v3.draw(Canvas(b3))
-                    val f3 = File(outDir, "check-places.png")
-                    f3.outputStream().use { b3.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    assertTrue(
-                        !f3.readBytes().contentEquals(before),
-                        "opening the places produced the same frame: the card did not open",
-                    )
-                    println("harness: ${f3.absolutePath} (places open)")
-                }
+                // Required, not optional: a run that asks for the places frame and cannot find the control has produced
+                // no evidence, and writing nothing would look the same as a frame nobody opened.
+                assertTrue(
+                    places.fetchSemanticsNodes().isNotEmpty(),
+                    "the check frame has no check.places control, so there is no places frame to write",
+                )
+                places[0].performClick()
+                rule.waitForIdle()
+                val v3 = rule.activity.window.decorView
+                val b3 = Bitmap.createBitmap(v3.width, v3.height, Bitmap.Config.ARGB_8888)
+                v3.draw(Canvas(b3))
+                val f3 = File(outDir, "check-places.png")
+                f3.outputStream().use { b3.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                assertTrue(
+                    !f3.readBytes().contentEquals(before),
+                    "opening the places produced the same frame: the card did not open",
+                )
+                println("harness: ${f3.absolutePath} (places open)")
+            }
+            if (name == "check" && tag == "-showall") {
                 // The control this frame is about has to be on screen in the frame that claims to show it.
                 val showAll = rule.onNode(hasTestTag("check.showAll"))
                 showAll.performScrollTo()
@@ -220,12 +227,14 @@ class ScreenHarnessTest {
      * actually show the show-all branch. Findings come from the real engine (one Assist, the same data the app loads);
      * only the page count is the stub's.
      */
-    private fun findingsPerCase(app: android.app.Application): List<Triple<String, Int, Int>> {
+    private fun findingsPerCase(app: android.app.Application, onlyLocale: String? = null): List<Triple<String, Int, Int>> {
         val assist = cv.core.assist.Assist(cv.core.assist.AssistData { n ->
             app.assets.open("assist/$n").bufferedReader(Charsets.UTF_8).use { it.readText() }
         })
         val dir = File(System.getProperty("contractsDir") ?: "../../contracts", "corpus/cases")
-        return dir.listFiles().orEmpty().filter { it.name.endsWith(".json") }.sortedBy { it.name }.map { f ->
+        return dir.listFiles().orEmpty().filter { it.name.endsWith(".json") }
+            .filter { onlyLocale == null || Codec.parseDocument(it.readText()).cvs.firstOrNull()?.locale == onlyLocale }
+            .sortedBy { it.name }.map { f ->
             val doc = Codec.parseDocument(f.readText())
             val json = cv.core.Codec.json.encodeToJsonElement(cv.core.CvDocument.serializer(), doc)
                 as kotlinx.serialization.json.JsonObject
@@ -309,6 +318,7 @@ class ScreenHarnessTest {
         shootAll(
             "en", tag = "-showall", doc = doc,
             jobText = "Backend engineer, Kotlin, PostgreSQL, Kubernetes, Terraform, observability and on-call rotation.",
+            capturePlaces = true,
         )
     }
 
@@ -318,7 +328,11 @@ class ScreenHarnessTest {
      * to show that sentence in the direction it will actually be read in.
      */
     @Test fun checkFindingsArabic() {
-        val counts = findingsPerCase(RuntimeEnvironment.getApplication())
+        // Arabic frame, Arabic content. The places this frame exists to show are the CV's own words, so the case has to
+        // be an Arabic one: picking the highest-finding case from the whole corpus let an English case win, which made an
+        // Arabic-labelled frame quote English words.
+        val counts = findingsPerCase(RuntimeEnvironment.getApplication(), onlyLocale = "ar")
+        check(counts.isNotEmpty()) { "no Arabic corpus case was found to shoot the Arabic findings frame from" }
         val over = counts.filter { it.second > 3 }
         val pick = over.maxByOrNull { it.second } ?: counts.maxByOrNull { it.second }!!
         println("harness: arabic findings case ${pick.first} with ${pick.second} findings")
@@ -326,6 +340,25 @@ class ScreenHarnessTest {
             "ar", tag = "-arfindings",
             case = "corpus/cases/${pick.first}",
             jobText = "\u0645\u0647\u0646\u062f\u0633 \u0628\u0627\u0643 \u0627\u0646\u062f\u060c Kotlin\u060c PostgreSQL\u060c Kubernetes\u060c Terraform\u060c \u0645\u0631\u0627\u0642\u0628\u0629 \u0627\u0644\u0623\u0646\u0638\u0645\u0629 \u0648\u0627\u0644\u0645\u0646\u0627\u0648\u0628\u0627\u062a.",
+        )
+    }
+
+    /**
+     * The Arabic places frame that 09 owes. `check-places.png` is written only for a run that asks for it, and the only
+     * one that did was the English show-all run, so the Arabic frame the delivery list requires did not exist at all:
+     * `checkFindingsArabic` never opens the card. This run does, on the Arabic case with the most findings, so the places
+     * it quotes are the CV's own Arabic words.
+     */
+    @Test fun checkPlacesArabic() {
+        val counts = findingsPerCase(RuntimeEnvironment.getApplication(), onlyLocale = "ar")
+        check(counts.isNotEmpty()) { "no Arabic corpus case was found to shoot the Arabic places frame from" }
+        val pick = counts.maxByOrNull { it.second }!!
+        println("harness: arabic places case ${pick.first} with ${pick.second} findings")
+        shootAll(
+            "ar", tag = "-arplaces",
+            case = "corpus/cases/${pick.first}",
+            jobText = "\u0645\u0647\u0646\u062f\u0633 \u0628\u0627\u0643 \u0627\u0646\u062f\u060c Kotlin\u060c PostgreSQL\u060c Kubernetes\u060c Terraform\u060c \u0645\u0631\u0627\u0642\u0628\u0629 \u0627\u0644\u0623\u0646\u0638\u0645\u0629 \u0648\u0627\u0644\u0645\u0646\u0627\u0648\u0628\u0627\u062a.",
+            capturePlaces = true,
         )
     }
 

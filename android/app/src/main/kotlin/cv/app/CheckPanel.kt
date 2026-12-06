@@ -201,7 +201,7 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
                     Muted(env.t("ui.check.occurs", g.size))
                     TextButton(
                         { openGroup = if (openGroup == f.id) null else f.id },
-                        Modifier.then(minTouch()),
+                        Modifier.then(minTouch()).testTag("check.places"),
                     ) { Text(if (openGroup == f.id) env.t("ui.check.placesHide") else env.t("ui.check.places", g.size)) }
                     if (openGroup == f.id) {
                         // Each place carries its own fix and its own Copy, because the fix is written for that place: it

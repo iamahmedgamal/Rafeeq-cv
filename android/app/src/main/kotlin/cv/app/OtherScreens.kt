@@ -165,10 +165,17 @@ fun SettingsScreen(vm: AppViewModel, go: (Screen) -> Unit, back: () -> Unit) {
                 RowTitle(env.t("ui.settings.theme"))
                 ChipRow(listOf("system", "light", "dark").map { it to env.t("ui.theme.$it") }, theme) { vm.setTheme(it) }
             } }
-            item { SectionCard { ClickRow({ go(Screen.Trash) }) { RowTitle(env.t("ui.trash.title")) } } }
-            item { SectionCard { ClickRow({ go(Screen.Backup) }) { RowTitle(env.t("ui.backup.title")) } } }
-            item { SectionCard { ClickRow({ go(Screen.Privacy) }) { RowTitle(env.t("ui.privacy.title")) } } }
-            item { SectionCard { ClickRow({ go(Screen.About) }) { RowTitle(env.t("ui.about.title")) } } }
+            // Four destinations, one list, with the chevron every other row in the app has. As four separate cards each
+            // holding one line they read as four labels: no chevron, no hint, nothing that says a tap goes anywhere.
+            item { SectionCard {
+                ClickRow({ go(Screen.Trash) }) { RowTitle(env.t("ui.trash.title"), Modifier.weight(1f)); Chevron() }
+                Hairline()
+                ClickRow({ go(Screen.Backup) }) { RowTitle(env.t("ui.backup.title"), Modifier.weight(1f)); Chevron() }
+                Hairline()
+                ClickRow({ go(Screen.Privacy) }) { RowTitle(env.t("ui.privacy.title"), Modifier.weight(1f)); Chevron() }
+                Hairline()
+                ClickRow({ go(Screen.About) }) { RowTitle(env.t("ui.about.title"), Modifier.weight(1f)); Chevron() }
+            } }
         }
     }
 }

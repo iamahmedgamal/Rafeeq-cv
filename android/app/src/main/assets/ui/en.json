@@ -220,5 +220,15 @@
  "ui.check.showLess": "Show less",
  "ui.check.fix": "Fix",
  "ui.home.importShort": "Import",
- "ui.check.findings": "{n, plural, one {finding} other {findings}}"
+ "ui.check.findings": "{n, plural, one {finding} other {findings}}",
+ "ui.place.join": "{0}, {1}",
+ "ui.place.entry": "job {0}",
+ "ui.place.item": "entry {0}",
+ "ui.place.bullet": "bullet {0}",
+ "ui.place.item.education": "degree {0}",
+ "ui.place.item.projects": "project {0}",
+ "ui.place.item.courses": "course {0}",
+ "ui.place.item.awards": "award {0}",
+ "ui.place.item.certifications": "certificate {0}",
+ "ui.place.item.languages": "language {0}"
 }

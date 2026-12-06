@@ -208,11 +208,19 @@ fun IncludeSwitch(shown: Boolean, label: String, onToggle: () -> Unit) {
 private fun PersonalFieldRow(label: String, sensitive: Boolean, shown: Boolean, onToggle: () -> Unit) {
     val env = LocalEnv.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             // The mark says "sensitive" once per row and the card says what the mark means; five captions under five
             // rows were texture, not information, and cost about 120 px at the largest font.
+            //
+            // At the largest font scale a long label wraps, and the default line height left the second line sitting on
+            // the first with the strike running between them: at 2x the row read as a rendering fault. The label gets a
+            // line height that keeps two lines apart, and vertical padding so the strike of one line never touches the
+            // other. The switch stays outside the column, pinned to the end, so a wrapped label never pushes it.
             Text(
                 (if (sensitive) "\u2022 " else "") + label,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.4f,
+                ),
                 textDecoration = if (shown) null else TextDecoration.LineThrough,
             )
         }

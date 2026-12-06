@@ -11,9 +11,12 @@ export ANDROID_HOME=$HOME/android-sdk JAVA_HOME=$HOME/jdk17
   -PnativeSoDir=/tmp/nativeso
 ```
 
-The two properties below are **required** for the unit suite, not optional. Without them three
-PDF-import tests fail because they cannot find lane D's test data — that is an invocation fault,
-not a regression:
+Both properties below point into lane D's workdir, which is **not in this repository and not present on
+the box this queue was checked on**. Five tests read them. `PdfImportHostTest`, `PdfImportSweepTest` and
+`WarningBreakdownTest` (app) need `importFixturesDir`; `ImporterTest` and `ImportPipelineTest` (core) need
+`importerDir`. When a property is absent, those tests are excluded by name and the run prints
+`EXCLUDED, not run ...`, so a green suite is never a claim about them. **They have not run** in the tree
+these patches were checked on. Pass the properties and they run as before:
 
 ```sh
 ~/gradle-7.6.4/bin/gradle :app:testDebugUnitTest \

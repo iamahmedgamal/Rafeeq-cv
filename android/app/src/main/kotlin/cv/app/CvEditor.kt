@@ -75,7 +75,8 @@ fun CvEditorScreen(vm: AppViewModel, cvId: String, go: (Screen) -> Unit, back: (
         // The page count is a fact about the document, not a mode: beside the preview chip it read as something the
         // user had chosen. It belongs in the bar with the document's other state.
         val pageCount = pages[cvId]
-        if (pageCount != null) Text(env.t("ui.prev.pages", pageCount), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        // A count that does not fit ellipsises rather than clipping: a clipped number reads as a wrong one.
+        if (pageCount != null) Text(env.t("ui.prev.pages", pageCount), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         SaveBadge(save)
         if (!denseBar) AppIconButton(AppIcons.Doc, env.t("ui.export.title"), { go(Screen.Export(cvId)) })
         Box {

@@ -143,6 +143,23 @@ class DocxTest {
             "an English document needs no isolate, so its text stays plain")
     }
 
+    /**
+     * The page sets four things bold and nothing inside a line: the name, a section heading, an entry's title, and a
+     * skill group's label. The document model carries no per-run bold, so this is the whole of the emphasis there is to
+     * export, and the keyword line under a label is plain on the page and stays plain here.
+     */
+    @Test fun boldsALabelAndLeavesTheKeywordLinePlain() {
+        val xml = part(Docx.write(resolved("10")), "word/document.xml")
+        fun plain(p: String) = Regex("<w:t[^>]*>(.*?)</w:t>", RegexOption.DOT_MATCHES_ALL).findAll(p)
+            .joinToString("") { it.groupValues[1] }.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        val paras = Regex("<w:p>.*?</w:p>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { it.value }.toList()
+        val label = paras.firstOrNull { plain(it).endsWith(":") }
+        assertNotNull(label, "this CV has a skill group label")
+        assertTrue(label.contains("<w:b/>"), "a skill group label is bold, the way the page sets it")
+        val keywords = paras.first { plain(it).contains("\u00b7") }
+        assertFalse(keywords.contains("<w:b/>"), "the keyword line under it stays plain")
+    }
+
     @Test fun isAWellFormedPackageWordCanOpen() {
         val bytes = Docx.write(resolved("01"))
         val types = part(bytes, "[Content_Types].xml")

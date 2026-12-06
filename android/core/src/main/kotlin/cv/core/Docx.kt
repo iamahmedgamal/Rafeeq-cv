@@ -44,8 +44,16 @@ object Docx {
         else -> 20
     }
 
+    /**
+     * The page's own emphasis, carried by weight. These are the four places the page sets a line bold: the name, a
+     * section heading, an entry's title, and a skill group's label. Nothing inside a line is emphasised, because the
+     * document model has no per-run bold to export; the rest of the page's emphasis is colour and size, and this export
+     * keeps the size and leaves the colour out, because a screening system reads neither and a CV that arrives flat is
+     * the one thing that cannot look wrong.
+     */
     private fun bold(k: CvOutline.Kind) =
-        k == CvOutline.Kind.NAME || k == CvOutline.Kind.SECTION || k == CvOutline.Kind.TITLE
+        k == CvOutline.Kind.NAME || k == CvOutline.Kind.SECTION || k == CvOutline.Kind.TITLE ||
+            k == CvOutline.Kind.GROUPLABEL
 
     fun write(r: ResolvedCv, photo: ByteArray? = null): ByteArray {
         val rtlDoc = r.dir == "rtl"

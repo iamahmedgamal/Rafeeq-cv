@@ -326,6 +326,14 @@ class ScreenHarnessTest {
         )
     }
 
+    /**
+     * The editor at the smallest width together with the largest font scale. Either alone leaves a row room to breathe;
+     * together they are where a label, its strike and its switch share about 230dp, and it is the combination nobody
+     * shoots. The device is narrowed for this test only - the rest of the harness stays at 320dp.
+     */
+    @Config(sdk = [33], qualifiers = "w280dp-h1400dp-xhdpi")
+    @Test fun editorAtSmallestWidthAndLargestFont() = shootAll("ar", tag = "-narrow-fs2", fontScale = 2.0f)
+
     /** The largest system font scale, where Arabic labels wrap and the layouts have to hold. */
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)
 }

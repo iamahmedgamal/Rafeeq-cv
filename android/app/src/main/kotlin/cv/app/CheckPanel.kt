@@ -132,17 +132,34 @@ fun CheckPanel(vm: AppViewModel, cvId: String, openAts: () -> Unit = {}, onOpenF
         // user read before closing the screen. The missing keywords sit beside the count because they are the same kind
         // of thing - work to do - and the missing fields are a list further down.
         SectionBlock {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    shown.size.toString(),
-                    style = MaterialTheme.typography.displayMedium,
-                    modifier = Modifier.testTag("check.percent").semantics { contentDescription = findingsCount(env, shown.size) },
-                )
-                Text(
-                    if (shown.size == 1) env.t("ui.check.findings.one") else env.t("ui.check.findings.other"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
-                )
+            val count = shown.size
+            // The word is the language's own plural form, chosen by the number: English has two, Arabic has four. Arabic
+            // also fuses the number into the word for 0, 1 and 2 - «0 ملاحظة», «1 ملاحظة» and «2 ملاحظتان» are all wrong,
+            // and the right forms, «لا ملاحظات», «ملاحظة واحدة» and «ملاحظتان», already carry the number, so a numeral in
+            // front of them says it twice. Above two the numeral comes back and only the word inflects.
+            val fused = env.lang == "ar" && count <= 2
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                // The tag and the spoken sentence live on the row, not on the numeral: the numeral is not composed for
+                // the fused forms, and a test that waits for this tag must not depend on which shape the count took.
+                modifier = Modifier.testTag("check.percent")
+                    // mergeDescendants so the row is one node for a screen reader: without it the description and the two
+                    // texts inside are read one after another ("18 findings", then "18", then "findings").
+                    .semantics(mergeDescendants = true) { contentDescription = findingsCount(env, count) },
+            ) {
+                if (fused) {
+                    // One step down from the numeral's size: measured on the 320dp frames, «ملاحظة واحدة» comes to about
+                    // 550px in a 550px content line, and «لا ملاحظات» fills four fifths of it. A count that fills three
+                    // quarters of the card reads as a sentence, not a number.
+                    Text(env.t("ui.check.findings", count), style = MaterialTheme.typography.displaySmall)
+                } else {
+                    Text(count.toString(), style = MaterialTheme.typography.displayMedium)
+                    Text(
+                        env.t("ui.check.findings", count),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                    )
+                }
             }
             r.keywordGap?.let { g ->
                 if (g.missing.isNotEmpty()) {
@@ -291,6 +308,9 @@ private fun isolate(text: String, uiIsRtl: Boolean): String {
     return if (mixed) "\u2068" + text + "\u2069" else text
 }
 
-/** "18 findings" as one sentence for a screen reader, with the language's own plural. */
-private fun findingsCount(env: Env, n: Int): String =
-    n.toString() + " " + env.t(if (n == 1) "ui.check.findings.one" else "ui.check.findings.other")
+/** "18 findings" as one sentence for a screen reader, with the language's own plural and its fused forms handled. */
+private fun findingsCount(env: Env, n: Int): String {
+    val word = env.t("ui.check.findings", n)
+    // Arabic 0, 1 and 2 say the number inside the word; every other count says it in front.
+    return if (env.lang == "ar" && n <= 2) word else "$n $word"
+}

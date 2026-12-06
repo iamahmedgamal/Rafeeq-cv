@@ -341,6 +341,13 @@ class ScreenHarnessTest {
     @Test fun everyScreenAtLargestFont() = shootAll("ar", tag = "-fs2", fontScale = 2.0f)
 
     /**
+     * Every screen with an English CV as well as an English UI. `everyScreenEnglish` runs the Arabic corpus case, so its
+     * ATS and export frames carry Arabic CV text; the English twin of the ATS pair has to show an English CV, or the
+     * joined skill line it is a gate for reads in the wrong language.
+     */
+    @Test fun everyScreenWithAnEnglishCv() = shootAll("en", tag = "-en-cv", case = "corpus/cases/02-en-experienced.json")
+
+    /**
      * The editor bar's page count at the only width where it can overflow. 240dp leaves the label 96dp after the back
      * icon and the two icon buttons (48dp each, and dp does not scale with the font), while "999 pages" needs 125-128dp
      * at fontScale 2.0 and "999 صفحة" needs 110-114dp. 240dp is narrower than any device this app ships to, so these

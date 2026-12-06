@@ -12,7 +12,7 @@
  "ui.app.footer": "Completely free, runs on your device, offline",
  "ui.app.name": "CV App",
  "ui.app.namePlaceholder": "App name",
- "ui.ats.arNote": "Some tools read Arabic word order reversed. This view shows the correct reading order.",
+ "ui.ats.arNote": "Some tools reverse Arabic word order, and a few words come back with their letters out of order. This view shows the text as it should read.",
  "ui.ats.back": "Back to Check",
  "ui.ats.choose": "Choose a PDF",
  "ui.ats.col": "One column",
@@ -178,7 +178,6 @@
  "ui.export.pages": "pages",
  "ui.export.pdf": "Download PDF",
  "ui.export.preparing": "PDF export isn't ready yet. Everything else works on your device.",
- "ui.export.seamNote": "More export formats are coming soon.",
  "ui.export.title": "Export",
  "ui.f.birth": "Date of birth",
  "ui.f.city": "City",
@@ -392,5 +391,5 @@
  "ui.write.add": "Add a bullet",
  "ui.write.hint": "The preview updates as you type. Completeness is a quiet bar, never a requirement to export.",
  "ui.write.title": "Key Account Manager",
- "ui.export.marks": "The PDF prints without harakat so its text stays searchable and copyable."
+ "ui.export.marks": "The PDF prints without harakat. Latin text copies and searches cleanly; some Arabic words may not reach a screening system intact. Plain text keeps every word."
 }

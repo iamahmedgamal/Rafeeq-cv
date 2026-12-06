@@ -79,6 +79,10 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
     val baseName = cv.name.ifBlank { "cv" }.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")
     val saveJson = saver("application/json") { JsonResumeExport.export(doc, cvId, cv.locale) }
     val saveMd = saver("text/markdown") { MarkdownExport.export(doc, cvId, cv.locale, (vm.strings.catalogs.get(cv.locale.substringBefore('-')) ?: vm.strings.catalogs.get("en"))) }
+    // Plain text reads the resolved model, not a PDF, so it is the one file that survives a screener's extraction: the
+    // PDF's text layer splits an Arabic lam-alef ligature into separate runs and stores العملاء as اءلالعم
+    // (delivery/ARABIC-PDF-FINDING.md). AtsView is the same text the "what an ATS sees" screen already shows.
+    val saveTxt = saver("text/plain") { cv.core.AtsView.text(vm.resolved(cvId)) }
     Page(env.t("ui.export.title"), back) { pad ->
         ListPage(pad) {
             item { SectionCard {
@@ -126,6 +130,13 @@ fun ExportScreen(vm: AppViewModel, cvId: String, back: () -> Unit) {
                 }, Modifier.fillMaxWidth(), enabled = !unavailable && other != null)
                 SecondaryButton(env.t("ui.export.markdown"), { saveMd.launch("$baseName.md") }, Modifier.fillMaxWidth())
                 SecondaryButton(env.t("ui.export.jsonResume"), { saveJson.launch("$baseName.json") }, Modifier.fillMaxWidth())
+                SecondaryButton(env.t("ui.export.text"), { saveTxt.launch("$baseName.txt") }, Modifier.fillMaxWidth())
+                SecondaryButton(env.t("ui.export.copyText"), {
+                    val text = cv.core.AtsView.text(vm.resolved(cvId))
+                    (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                        .setPrimaryClip(android.content.ClipData.newPlainText(env.t("ui.export.text"), text))
+                    msg = env.t("ui.export.copied")
+                }, Modifier.fillMaxWidth())
                 msg?.let { StatusText(it) }
             } }
         }

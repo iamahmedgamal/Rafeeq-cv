@@ -14,6 +14,7 @@ import org.xml.sax.InputSource
  * that is well-formed OOXML rather than a zip with the right extension.
  */
 class DocxTest {
+    private val BIDI = Regex("[\u2066-\u2069\u200E\u200F\u202A-\u202E\u061C]")
     private val dir = File(System.getProperty("contractsDir")!!)
     private val locales by lazy { Codec.parseLocales(File(dir, "locales.json").readText()) }
     private val catalogs by lazy {
@@ -44,11 +45,17 @@ class DocxTest {
         return out
     }
 
-    /** Paragraph text in document order, with the bullet marker the writer adds in front of a list item. */
+    /**
+     * Paragraph text in document order, one string per `<w:p>`, with the bidi controls the writer adds around an
+     * isolated run removed: this is the text a reader and a screening system see, not the bytes the file carries.
+     */
     private fun paragraphs(xml: String): List<String> =
-        Regex("<w:t[^>]*>(.*?)</w:t>", RegexOption.DOT_MATCHES_ALL).findAll(xml)
-            .map { it.groupValues[1].replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&") }
-            .toList()
+        Regex("<w:p>.*?</w:p>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { m ->
+            Regex("<w:t[^>]*>(.*?)</w:t>", RegexOption.DOT_MATCHES_ALL).findAll(m.value)
+                .joinToString("") { it.groupValues[1] }
+                .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+                .replace(BIDI, "")
+        }.filter { it.isNotEmpty() }.toList()
 
     @Test fun carriesEveryLineThePagePrints() {
         for (prefix in listOf("01", "02", "11")) {
@@ -114,6 +121,26 @@ class DocxTest {
         // Anything that is not a PNG or a JPEG is left out, so a stray file never becomes a broken picture part.
         assertFalse(part(Docx.write(r, ByteArray(40)), "word/document.xml").contains("<w:drawing"))
         assertFalse("word/media/image1.png" in names(Docx.write(r, ByteArray(40))))
+    }
+
+    /**
+     * The page keeps a Latin term or a number as its own left-to-right island inside an Arabic line, and this export has
+     * to do the same or the words are right and the reading is wrong: measured in LibreOffice, the same paragraph prints
+     * `%25` when the whole line is one run and `25%` when the number keeps the isolate the model gives it.
+     */
+    @Test fun keepsANumberAndItsSignInOneIsolatedRun() {
+        val xml = part(Docx.write(resolved("01")), "word/document.xml")
+        assertTrue(xml.contains("\u206625%\u2069"), "25% is one isolated left-to-right run")
+        assertFalse(xml.contains("%25"), "the sign never moves to the front of the number")
+        assertTrue(xml.contains("\u2066C++\u2069"), "a Latin term inside an Arabic line is isolated too")
+        assertTrue(xml.contains("\u2066Orange Egypt\u2069"), "and so is a company name")
+        assertTrue(xml.contains("<w:rtl w:val=\"0\"/>"), "a left-to-right run says so instead of inheriting the paragraph")
+        // The words themselves are untouched: the isolate is invisible to a reader and stripped by the text helper.
+        val text = paragraphs(xml).joinToString("\n")
+        assertTrue(text.contains("زيادة 25% في"), "the line reads as the page reads it")
+        // And it is only spent where a line mixes directions: an English CV carries no invisible character at all.
+        assertFalse(part(Docx.write(resolved("02")), "word/document.xml").contains("\u2066"),
+            "an English document needs no isolate, so its text stays plain")
     }
 
     @Test fun isAWellFormedPackageWordCanOpen() {

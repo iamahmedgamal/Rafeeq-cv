@@ -28,6 +28,12 @@ import kotlinx.serialization.json.jsonPrimitive
 object Docx {
     private val ARABIC = Regex("[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
 
+    // Unicode bidi isolates: the same guarantee the page's renderer gives a Latin term or a number in a line of another
+    // direction, so a neutral at the end of it (the percent sign of 25%) cannot be moved to the other end.
+    private const val LRI = "\u2066"
+    private const val RLI = "\u2067"
+    private const val PDI = "\u2069"
+
     /** Half-points, so a reader gets a hierarchy without a style part to resolve. */
     private fun size(k: CvOutline.Kind): Int = when (k) {
         CvOutline.Kind.NAME -> 36
@@ -165,13 +171,39 @@ object Docx {
         // No `w:jc` on a bidi paragraph: in one, `right` means the end edge, which is the left, and it pushes the whole
         // page to the wrong side. The default start alignment already puts RTL text on the right, measured in LibreOffice
         // at x 458-533 of a 595pt page against 56 when `w:jc w:val="right"` was set.
-        p.append("</w:pPr><w:r><w:rPr>")
-        if (bold(l.kind)) p.append("<w:b/>")
-        val sz = size(l.kind)
-        p.append("<w:sz w:val=\"").append(sz).append("\"/><w:szCs w:val=\"").append(sz).append("\"/>")
-        if (rtl) p.append("<w:rtl/>")
-        p.append("</w:rPr><w:t xml:space=\"preserve\">").append(esc(if (bullet) "• " + l.text else l.text)).append("</w:t></w:r></w:p>")
+        p.append("</w:pPr>")
+        if (bullet) p.append(run("• ", if (rtl) "rtl" else "ltr", l.kind, false))
+        // One run per model run, so the paragraph keeps the page's bidi instead of flattening a mixed line into one
+        // string: a Latin term or a number stays a left-to-right island inside the Arabic line it sits in.
+        val paraDir = if (rtl) "rtl" else "ltr"
+        val runs = if (l.runs.isEmpty()) listOf(Run(l.text, paraDir, "text")) else l.runs
+        // An isolate is only needed where a run's direction differs from the line's: a left-to-right number inside an
+        // Arabic line. An English document, or an Arabic date in an Arabic line, gets none, so its text carries no
+        // invisible character a screening system would have to strip.
+        for (r in runs) p.append(run(r.text, r.dir, l.kind, r.isolate == true && r.dir != paraDir))
+        p.append("</w:p>")
         return p.toString()
+    }
+
+    /**
+     * One run of a paragraph.
+     *
+     * The run carries its own direction instead of inheriting the paragraph's: an English term or a number inside an
+     * Arabic line is a left-to-right run, and marking it right-to-left is what lets bidi move the percent sign of `25%`
+     * to the front of the number. A run the model isolates keeps its isolate here too, which is the guarantee the page
+     * already has: measured in LibreOffice, the same paragraph prints `%25` without it and `25%` with it.
+     */
+    private fun run(text: String, dir: String, kind: CvOutline.Kind, isolate: Boolean): String {
+        val rtl = dir == "rtl"
+        val b = StringBuilder("<w:r><w:rPr>")
+        if (bold(kind)) b.append("<w:b/>")
+        val sz = size(kind)
+        b.append("<w:sz w:val=\"").append(sz).append("\"/><w:szCs w:val=\"").append(sz).append("\"/>")
+        b.append(if (rtl) "<w:rtl/>" else "<w:rtl w:val=\"0\"/>")
+        b.append("</w:rPr><w:t xml:space=\"preserve\">")
+        if (isolate) b.append(if (rtl) RLI else LRI).append(esc(text)).append(PDI) else b.append(esc(text))
+        b.append("</w:t></w:r>")
+        return b.toString()
     }
 
     /** XML 1.0: `&`, `<` and `>` are escaped, and the control characters XML cannot carry are dropped. */
